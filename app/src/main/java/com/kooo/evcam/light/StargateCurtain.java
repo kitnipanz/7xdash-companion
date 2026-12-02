@@ -1,0 +1,617 @@
+package com.kooo.evcam.light;
+
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Binder;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.Parcel;
+import android.os.SystemClock;
+
+import com.kooo.evcam.AppLog;
+import com.kooo.evcam.telemetry.Telemetry;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Paints a {@link StargateAnimation} on the Stargate light curtain through the car's own light
+ * show service ({@code com.zeekr.swe.lightshow}). The service is exported with no permission; its
+ * AIDL is not public, so the calls are made by hand with the transaction codes below.
+ *
+ * <p>Setting up: bind, register as a client, get the player, switch it on, then preview (or start)
+ * one of the car's own shows so the lamps are in show mode. After that the player takes our dots.
+ *
+ * <ul>
+ *   <li>A still picture is painted once and the service let go. The car drops it after a while, so
+ *       {@link #hold} paints it again every {@link #HOLD_EVERY_MS}.</li>
+ *   <li>An animation keeps the service bound and hands over one frame after another until
+ *       {@link #stop}, setting up again every {@link #HOLD_EVERY_MS}.</li>
+ * </ul>
+ * Only in P: a moving picture on the front of the car is not for driving.
+ */
+public final class StargateCurtain {
+
+    private static final String TAG = "StargateCurtain";
+
+    public static final String PACKAGE = "com.zeekr.swe.lightshow";
+    private static final String SERVICE = "com.zeekr.lightshowservice.LightShowService";
+
+    private static final String MAIN = "com.zeekr.lightshow.aidl.IMainLightShow";
+    private static final String PLAYER = "com.zeekr.lightshow.aidl.player.IPlayerInterface";
+    private static final String DATA = "com.zeekr.lightshow.aidl.light.ILightDataInterface";
+
+    // IMainLightShow
+    private static final int MAIN_REGISTER = 1;
+    private static final int MAIN_DATA = 4;
+    private static final int MAIN_PLAYER = 5;
+    // IPlayerInterface
+    private static final int PLAYER_ENABLE = 4;
+    private static final int PLAYER_FRAME = 5;
+    private static final int PLAYER_START = 8;
+    private static final int PLAYER_PREVIEW = 9;
+    // ILightDataInterface
+    private static final int DATA_SHOWS = 11;
+    /** Show types asked for in turn; the first one with a show is used. */
+    private static final int[] SHOW_TYPES = {7, 1, 8};
+
+    public static final long HOLD_EVERY_MS = 35_000;
+    private static final long CONNECT_TIMEOUT_MS = 8_000;
+
+    private static final String PREFS = "stargate_studio";
+    private static final String KEY_FRAMES = "painted_frames";
+    private static final String KEY_MS = "painted_ms";
+    private static final String KEY_LAYOUT = "layout";
+    private static final String KEY_ACT = "act";
+    private static final String KEY_PAINTED_AT = "painted_at";
+
+    /** What to do before handing over the dots. */
+    public enum Act {
+        /** Preview one of the car's shows first (what works on the 7X so far). */
+        PREVIEW,
+        /** Start one of the car's shows first. */
+        START,
+        /** Only hand over the dots. */
+        NONE
+    }
+
+    public interface Result {
+        /** On the main thread. */
+        void done(boolean ok, String line);
+    }
+
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static Handler work;
+    /** Our client token for the service; kept alive for the life of the process. */
+    private static final Binder TOKEN = new Binder();
+
+    // Hold (still pictures)
+    private static boolean holding;
+    private static Context holdContext;
+    private static final Runnable HOLD_TICK = new Runnable() {
+        @Override
+        public void run() {
+            if (!holding || holdContext == null) {
+                return;
+            }
+            StargateAnimation a = painted(holdContext);
+            if (a == null) {
+                stopHold();
+                return;
+            }
+            if (!a.isAnimated()) {
+                send(holdContext, a, (ok, line) -> AppLog.i(TAG, "hold: " + line));
+            }
+            MAIN_HANDLER.postDelayed(this, HOLD_EVERY_MS);
+        }
+    };
+
+    // Player (animations). Each play gets a new generation; old ticks see it changed and stop.
+    private static int generation;
+    private static ServiceConnection playConnection;
+    private static Context playContext;
+
+    private StargateCurtain() {
+    }
+
+    public static boolean installed(Context context) {
+        try {
+            context.getPackageManager().getPackageInfo(PACKAGE, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    // ================================================================= settings
+
+    private static SharedPreferences prefs(Context context) {
+        return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    public static StargateFrame.Layout layout(Context context) {
+        try {
+            return StargateFrame.Layout.valueOf(prefs(context).getString(KEY_LAYOUT, "ROWS"));
+        } catch (IllegalArgumentException e) {
+            return StargateFrame.Layout.ROWS;
+        }
+    }
+
+    public static void setLayout(Context context, StargateFrame.Layout layout) {
+        prefs(context).edit().putString(KEY_LAYOUT, layout.name()).apply();
+    }
+
+    public static Act act(Context context) {
+        try {
+            return Act.valueOf(prefs(context).getString(KEY_ACT, "PREVIEW"));
+        } catch (IllegalArgumentException e) {
+            return Act.PREVIEW;
+        }
+    }
+
+    public static void setAct(Context context, Act act) {
+        prefs(context).edit().putString(KEY_ACT, act.name()).apply();
+    }
+
+    /** The last picture or animation sent, or null. */
+    public static StargateAnimation painted(Context context) {
+        String s = prefs(context).getString(KEY_FRAMES, null);
+        return s == null ? null : StargateAnimation.load(s, prefs(context).getInt(KEY_MS, 0));
+    }
+
+    public static long paintedAt(Context context) {
+        return prefs(context).getLong(KEY_PAINTED_AT, 0);
+    }
+
+    // ================================================================= paint
+
+    /** Refused outside P: a picture on the front of the car is not for driving. */
+    static String parkedBlock() {
+        String gear = Telemetry.get().latest().gear;
+        return "P".equals(gear) ? null
+                : "Only in P (gear " + (gear == null ? "unknown" : gear) + ")";
+    }
+
+    /**
+     * Paints a still picture once, or starts playing an animation until {@link #stop}. Remembers
+     * it as what is on the curtain.
+     */
+    public static void paint(Context context, StargateAnimation animation, Result result) {
+        Context app = context.getApplicationContext();
+        String blocked = parkedBlock();
+        if (blocked != null) {
+            MAIN_HANDLER.post(() -> result.done(false, blocked));
+            return;
+        }
+        stopPlaying();
+        StargateAnimation copy = animation.copy();
+        Result remember = (ok, line) -> {
+            if (ok) {
+                prefs(app).edit().putString(KEY_FRAMES, copy.saveFrames()).putInt(KEY_MS, copy.frameMs)
+                        .putLong(KEY_PAINTED_AT, System.currentTimeMillis()).apply();
+            }
+            result.done(ok, line);
+        };
+        if (copy.isAnimated()) {
+            play(app, copy, remember);
+        } else {
+            send(app, copy, remember);
+        }
+    }
+
+    /** Paints the last still picture again every {@link #HOLD_EVERY_MS} while the app runs. */
+    public static void hold(Context context) {
+        holdContext = context.getApplicationContext();
+        if (!holding) {
+            holding = true;
+            MAIN_HANDLER.postDelayed(HOLD_TICK, HOLD_EVERY_MS);
+        }
+    }
+
+    public static void stopHold() {
+        holding = false;
+        MAIN_HANDLER.removeCallbacks(HOLD_TICK);
+    }
+
+    public static boolean isHolding() {
+        return holding;
+    }
+
+    public static boolean isPlaying() {
+        return playConnection != null;
+    }
+
+    /** Stops holding and playing, and forgets the picture; the car goes back to its own curtain. */
+    public static void forget(Context context) {
+        stopHold();
+        stopPlaying();
+        prefs(context).edit().remove(KEY_FRAMES).remove(KEY_MS).remove(KEY_PAINTED_AT).apply();
+    }
+
+    // ================================================================= one still picture
+
+    private static synchronized Handler work() {
+        if (work == null) {
+            HandlerThread thread = new HandlerThread("stargate-curtain");
+            thread.start();
+            work = new Handler(thread.getLooper());
+        }
+        return work;
+    }
+
+    private static String suffix(Context app, int bytes) {
+        return " · " + layout(app).name().toLowerCase(Locale.ROOT) + ", " + bytes + " B";
+    }
+
+    private static void send(Context app, StargateAnimation still, Result result) {
+        byte[] bytes = still.frames.get(0).encode(layout(app));
+        Act act = act(app);
+        bindOnce(app, (main, finish) -> {
+            IBinder player = setUp(app, main, act, new String[1]);
+            push(player, bytes);
+            return "Painted" + suffix(app, bytes.length);
+        }, result);
+    }
+
+    private interface Job {
+        String run(IBinder main, Object unused) throws Exception;
+    }
+
+    /** Binds, runs the job on the work thread, unbinds, reports. */
+    private static void bindOnce(Context app, Job job, Result result) {
+        Intent intent = new Intent().setClassName(PACKAGE, SERVICE);
+        final boolean[] finished = {false};
+        ServiceConnection[] holder = new ServiceConnection[1];
+        Runnable[] timeout = new Runnable[1];
+
+        java.util.function.BiConsumer<Boolean, String> finish = (ok, line) -> MAIN_HANDLER.post(() -> {
+            if (finished[0]) {
+                return;
+            }
+            finished[0] = true;
+            MAIN_HANDLER.removeCallbacks(timeout[0]);
+            try {
+                app.unbindService(holder[0]);
+            } catch (Throwable ignored) {
+            }
+            AppLog.i(TAG, (ok ? "painted: " : "failed: ") + line);
+            result.done(ok, line);
+        });
+
+        holder[0] = new ServiceConnection() {
+            @Override
+            public void onServiceConnected(ComponentName name, IBinder service) {
+                work().post(() -> {
+                    try {
+                        finish.accept(true, job.run(service, null));
+                    } catch (Throwable t) {
+                        finish.accept(false, describe(t));
+                    }
+                });
+            }
+
+            @Override
+            public void onServiceDisconnected(ComponentName name) {
+            }
+        };
+        timeout[0] = () -> finish.accept(false, "Light show service did not answer");
+        if (!bind(app, intent, holder[0])) {
+            finish.accept(false, "No light show service on this car (" + PACKAGE + ")");
+            return;
+        }
+        MAIN_HANDLER.postDelayed(timeout[0], CONNECT_TIMEOUT_MS);
+    }
+
+    private static boolean bind(Context app, Intent intent, ServiceConnection c) {
+        try {
+            return app.bindService(intent, c, Context.BIND_AUTO_CREATE);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static String describe(Throwable t) {
+        return "Light show service: " + t.getClass().getSimpleName()
+                + (t.getMessage() == null ? "" : " " + t.getMessage());
+    }
+
+    // ================================================================= animation
+
+    private static void play(Context app, StargateAnimation animation, Result result) {
+        int gen = ++generation;
+        playContext = app;
+        StargateFrame.Layout layout = layout(app);
+        List<byte[]> frames = new ArrayList<>(animation.size());
+        for (StargateFrame f : animation.frames) {
+            frames.add(f.encode(layout));
+        }
+        Act act = act(app);
+        long frameMs = Math.max(50, animation.frameMs);
+        final boolean[] reported = {false};
+        Runnable[] timeout = new Runnable[1];
+
+        java.util.function.BiConsumer<Boolean, String> report = (ok, line) -> MAIN_HANDLER.post(() -> {
+            if (reported[0]) {
+                return;
+            }
+            reported[0] = true;
+            MAIN_HANDLER.removeCallbacks(timeout[0]);
+            AppLog.i(TAG, (ok ? "playing: " : "failed: ") + line);
+            if (!ok && gen == generation) {
+                stopPlaying();
+            }
+            result.done(ok, line);
+        });
+
+        ServiceConnection connection = new ServiceConnection() {
+            @Override
+            public void onServiceConnected(ComponentName name, IBinder main) {
+                work().post(() -> {
+                    if (gen != generation) {
+                        return;
+                    }
+                    try {
+                        IBinder player = setUp(app, main, act, new String[1]);
+                        push(player, frames.get(0));
+                        report.accept(true, "Playing " + frames.size() + " frames, " + frameMs + " ms each"
+                                + suffix(app, frames.get(0).length));
+                        tick(app, gen, main, player, frames, 1, frameMs, act, SystemClock.uptimeMillis());
+                    } catch (Throwable t) {
+                        report.accept(false, describe(t));
+                    }
+                });
+            }
+
+            @Override
+            public void onServiceDisconnected(ComponentName name) {
+                // The service died; bindService brings it back and onServiceConnected sets up again
+                AppLog.w(TAG, "light show service disconnected while playing");
+            }
+        };
+        playConnection = connection;
+        timeout[0] = () -> report.accept(false, "Light show service did not answer");
+        if (!bind(app, new Intent().setClassName(PACKAGE, SERVICE), connection)) {
+            playConnection = null;
+            report.accept(false, "No light show service on this car (" + PACKAGE + ")");
+            return;
+        }
+        MAIN_HANDLER.postDelayed(timeout[0], CONNECT_TIMEOUT_MS);
+    }
+
+    /** One frame, then the next one is booked; stops when the generation changes or out of P. */
+    private static void tick(Context app, int gen, IBinder main, IBinder player, List<byte[]> frames,
+                             int index, long frameMs, Act act, long setUpAt) {
+        work().postDelayed(() -> {
+            if (gen != generation) {
+                return;
+            }
+            if (parkedBlock() != null) {
+                AppLog.i(TAG, "stopped playing: left P");
+                MAIN_HANDLER.post(() -> {
+                    if (gen == generation) {
+                        stopPlaying();
+                    }
+                });
+                return;
+            }
+            IBinder p = player;
+            long at = setUpAt;
+            try {
+                if (SystemClock.uptimeMillis() - setUpAt >= HOLD_EVERY_MS) {
+                    p = setUp(app, main, act, new String[1]);
+                    at = SystemClock.uptimeMillis();
+                }
+                push(p, frames.get(index % frames.size()));
+            } catch (Throwable t) {
+                AppLog.w(TAG, "frame failed, stopping: " + t);
+                MAIN_HANDLER.post(() -> {
+                    if (gen == generation) {
+                        stopPlaying();
+                    }
+                });
+                return;
+            }
+            tick(app, gen, main, p, frames, index + 1, frameMs, act, at);
+        }, frameMs);
+    }
+
+    /** Stops an animation and lets the service go. */
+    public static void stopPlaying() {
+        generation++;
+        ServiceConnection c = playConnection;
+        playConnection = null;
+        if (c != null && playContext != null) {
+            try {
+                playContext.unbindService(c);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    // ================================================================= calls
+
+    /** Registers, gets the player, switches it on and runs the act. Returns the player. */
+    private static IBinder setUp(Context app, IBinder main, Act act, String[] note) throws Exception {
+        try {
+            call(main, MAIN, MAIN_REGISTER, p -> {
+                p.writeStrongBinder(TOKEN);
+                p.writeString(app.getPackageName());
+            });
+        } catch (Exception e) {
+            // Not needed on every version
+            AppLog.w(TAG, "register: " + e);
+        }
+        IBinder player = getBinder(main, MAIN_PLAYER);
+        if (player == null) {
+            throw new IllegalStateException("no player");
+        }
+        call(player, PLAYER, PLAYER_ENABLE, p -> p.writeInt(1));
+        if (act != Act.NONE) {
+            IBinder data = getBinder(main, MAIN_DATA);
+            ShowInfo show = data == null ? null : firstShow(data);
+            if (show != null) {
+                if (act == Act.START) {
+                    call(player, PLAYER, PLAYER_START, p -> {
+                        p.writeInt(1);
+                        show.write(p);
+                    });
+                } else {
+                    call(player, PLAYER, PLAYER_PREVIEW, p -> {
+                        p.writeInt(1);
+                        show.write(p);
+                        p.writeInt(1);
+                    });
+                }
+                note[0] = "after " + act.name().toLowerCase(Locale.ROOT) + " of \""
+                        + (show.name == null ? "#" + show.id : show.name) + "\"";
+            } else {
+                note[0] = "no car show found to " + act.name().toLowerCase(Locale.ROOT);
+            }
+            AppLog.i(TAG, "set up: " + note[0]);
+        }
+        return player;
+    }
+
+    private static void push(IBinder player, byte[] bytes) throws Exception {
+        call(player, PLAYER, PLAYER_FRAME, p -> {
+            p.writeByteArray(bytes);
+            p.writeInt(StargateFrame.WIDTH);
+            p.writeInt(StargateFrame.HEIGHT);
+        });
+    }
+
+    private interface Writer {
+        void write(Parcel p);
+    }
+
+    private static void call(IBinder binder, String descriptor, int code, Writer writer) throws Exception {
+        Parcel data = Parcel.obtain();
+        Parcel reply = Parcel.obtain();
+        try {
+            data.writeInterfaceToken(descriptor);
+            writer.write(data);
+            binder.transact(code, data, reply, 0);
+            reply.readException();
+        } finally {
+            data.recycle();
+            reply.recycle();
+        }
+    }
+
+    private static IBinder getBinder(IBinder main, int code) throws Exception {
+        Parcel data = Parcel.obtain();
+        Parcel reply = Parcel.obtain();
+        try {
+            data.writeInterfaceToken(MAIN);
+            main.transact(code, data, reply, 0);
+            reply.readException();
+            return reply.readStrongBinder();
+        } finally {
+            data.recycle();
+            reply.recycle();
+        }
+    }
+
+    private static ShowInfo firstShow(IBinder dataBinder) {
+        for (int type : SHOW_TYPES) {
+            try {
+                List<ShowInfo> shows = shows(dataBinder, type);
+                if (!shows.isEmpty()) {
+                    return shows.get(0);
+                }
+            } catch (Exception e) {
+                AppLog.w(TAG, "shows of type " + type + ": " + e);
+            }
+        }
+        return null;
+    }
+
+    private static List<ShowInfo> shows(IBinder dataBinder, int type) throws Exception {
+        Parcel data = Parcel.obtain();
+        Parcel reply = Parcel.obtain();
+        try {
+            data.writeInterfaceToken(DATA);
+            data.writeInt(type);
+            dataBinder.transact(DATA_SHOWS, data, reply, 0);
+            reply.readException();
+            int n = reply.readInt();
+            List<ShowInfo> out = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                if (reply.readInt() != 0) {
+                    out.add(ShowInfo.read(reply));
+                }
+            }
+            return out;
+        } finally {
+            data.recycle();
+            reply.recycle();
+        }
+    }
+
+    /** One of the car's light shows, as the service writes it; passed back unchanged. */
+    private static final class ShowInfo {
+        long id;
+        String name;
+        int type;
+        String path;
+        boolean flagA;
+        boolean flagB;
+        int intA;
+        long longA;
+        long longB;
+        int intB;
+        long[] longs;
+        String[] strings;
+        String textA;
+        String textB;
+        int intC;
+        boolean flagC;
+
+        static ShowInfo read(Parcel p) {
+            ShowInfo s = new ShowInfo();
+            s.id = p.readLong();
+            s.name = p.readString();
+            s.type = p.readInt();
+            s.path = p.readString();
+            s.flagA = p.readByte() != 0;
+            s.flagB = p.readByte() != 0;
+            s.intA = p.readInt();
+            s.longA = p.readLong();
+            s.longB = p.readLong();
+            s.intB = p.readInt();
+            s.longs = p.createLongArray();
+            s.strings = p.createStringArray();
+            s.textA = p.readString();
+            s.textB = p.readString();
+            s.intC = p.readInt();
+            s.flagC = p.readByte() != 0;
+            return s;
+        }
+
+        void write(Parcel p) {
+            p.writeLong(id);
+            p.writeString(name);
+            p.writeInt(type);
+            p.writeString(path);
+            p.writeByte((byte) (flagA ? 1 : 0));
+            p.writeByte((byte) (flagB ? 1 : 0));
+            p.writeInt(intA);
+            p.writeLong(longA);
+            p.writeLong(longB);
+            p.writeInt(intB);
+            p.writeLongArray(longs);
+            p.writeStringArray(strings);
+            p.writeString(textA);
+            p.writeString(textB);
+            p.writeInt(intC);
+            p.writeByte((byte) (flagC ? 1 : 0));
+        }
+    }
+}

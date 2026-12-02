@@ -79,7 +79,11 @@ public enum ShortcutAction {
     STEERING_LIGHT("steering_light", R.string.shortcut_action_steering_light, R.drawable.ic_steering),
     STEERING_BALANCED("steering_balanced", R.string.shortcut_action_steering_balanced, R.drawable.ic_steering),
     STEERING_HEAVY("steering_heavy", R.string.shortcut_action_steering_heavy, R.drawable.ic_steering),
-    STEERING_CYCLE("steering_cycle", R.string.shortcut_action_steering_cycle, R.drawable.ic_steering);
+    STEERING_CYCLE("steering_cycle", R.string.shortcut_action_steering_cycle, R.drawable.ic_steering),
+    /** Shows one Stargate design on the light curtain. Stored as {@code stargate_play:<design key>} (light.StargatePick). */
+    STARGATE_PLAY("stargate_play", R.string.shortcut_action_stargate_play, R.drawable.ic_stargate),
+    /** Stops the Stargate design; the curtain goes back to the car's own. */
+    STARGATE_STOP("stargate_stop", R.string.shortcut_action_stargate_stop, R.drawable.ic_stargate);
 
     /** The tabs actions are picked from, in tab order. */
     public enum Group {
@@ -141,6 +145,8 @@ public enum ShortcutAction {
             case MOOD_LIGHT:
             case DIM:
             case FOG_LAMP:
+            case STARGATE_PLAY:
+            case STARGATE_STOP:
                 return Group.LIGHTS;
             default:
                 return Group.CAR;
@@ -169,6 +175,9 @@ public enum ShortcutAction {
         }
         if (key.startsWith(ANNOUNCE_PLAY.key + ":")) {
             return ANNOUNCE_PLAY;
+        }
+        if (key.startsWith(STARGATE_PLAY.key + ":")) {
+            return STARGATE_PLAY;
         }
         return null;
     }

@@ -68,6 +68,8 @@ public class MainActivity extends AppCompatActivity {
     public static final String PAGE_EQ = "eq";
     /** AirPlay 投屏（侧边栏的「AirPlay」）。 */
     public static final String PAGE_AIRPLAY = "airplay";
+    /** Stargate Studio: draw and animate the Stargate light curtain. */
+    public static final String PAGE_STARGATE = "stargate";
     /** 后面接设置分区的 key，比如 settings:screen_drive。 */
     public static final String PAGE_SETTINGS_PREFIX = "settings:";
 
@@ -799,6 +801,8 @@ public class MainActivity extends AppCompatActivity {
             selectNavItem(R.id.nav_eq);
         } else if (PAGE_AIRPLAY.equals(page)) {
             showFragment(new com.kooo.evcam.airplay.AirPlayFragment());
+        } else if (PAGE_STARGATE.equals(page)) {
+            showFragment(new com.kooo.evcam.light.StargatePageFragment());
         } else if (PAGE_REMOTE.equals(page)) {
             showRemoteInterface();
         } else if (page.startsWith(PAGE_SETTINGS_PREFIX)) {

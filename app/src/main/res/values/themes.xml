@@ -231,6 +231,14 @@
         <item name="android:textAppearance">@style/TextAppearance.Cam.Body</item>
         <item name="android:textColor">@color/text_secondary</item>
     </style>
+    <!-- Section heading in Stargate Studio -->
+    <style name="StargateStudioHeader">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">@style/TextAppearance.Cam.Body</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textStyle">bold</item>
+    </style>
     <style name="NavSettingsSwitch">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

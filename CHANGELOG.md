@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.10.0-beta] - 2026-12-03
+
+### Stargate light curtain
+- **Stargate page**: on the side rail, between AirPlay and Settings, only on cars that have the car's light show app. It opens in place, like Settings. It shows what is on the curtain now, then your designs and the ready-made ones as cards with a moving preview. Tap a card to edit it, **Send** to show it on the curtain now, **⋮** to duplicate or delete. Only in P.
+- **Editor**: each design opens on its own screen. Change the name at the top. Changes save by themselves (Saving… / Saved ✓), so going back never loses anything; changing a ready-made design saves your own copy. Undo and Redo, and **Send to car** at the top.
+  - **Draw**: a zoomed-in grid of the curtain's 230 × 8 dots. Touch and drag with Pen or Eraser; touch the preview, or use the slider, to move along the curtain. Invert and Clear.
+  - **Text**: type one line onto the frame in five sizes, with ♥ ★ ◆ ·. **Make it scroll** turns it into an animation that slides across.
+  - **Frames**: tap a frame in the strip to draw on it, **+ Frame** adds a copy after it, Duplicate, Delete, and move a frame left or right. Play it on the preview at 100 to 800 ms a frame.
+- **On the car**: an animation plays until Stop and stops by itself when the car leaves P. **Hold** paints a still picture again every 35 seconds so the car keeps it.
+- **Play on Stargate** and **Stop Stargate** actions, under Lights, for buttons, stickers, the Macro pad and automation. Picking Play on Stargate lists your designs and the ready-made ones, each with its name and a moving preview; the button then shows the design's name.
+- **Ready-made designs**: arrows running left and right, rolling wave, scanner, twinkle; still arrows, wave, hearts, stars, sparkle, bars, checker, frame and all on.
+- **Car test** (folded at the bottom of the page): how the car reads the dots is not known yet. Choose a byte order and what happens before the dots, then send the test patterns (first dot, left column, top row, left half) to find the right one.
+
 ## [1.9.10-beta] - 2026-11-22
 
 ### HUD

@@ -104,8 +104,8 @@ public class ShortcutListActivity extends AppCompatActivity {
             if (shown[0] != null) {
                 shown[0].dismiss();
             }
-            if (picked == ShortcutAction.ANNOUNCE_PLAY) {
-                com.kooo.evcam.announce.AnnouncePick.choose(this,
+            if (ShortcutChoice.needsChoice(picked)) {
+                ShortcutChoice.choose(this, picked,
                         (key, label) -> replace(index, item, key, item.pressKind().key));
             } else {
                 replace(index, item, picked.key, item.pressKind().key);
@@ -181,7 +181,7 @@ public class ShortcutListActivity extends AppCompatActivity {
     }
 
     private String actionName(Shortcut item) {
-        String announce = com.kooo.evcam.announce.AnnouncePick.label(this, item.action);
+        String announce = ShortcutChoice.label(this, item.action);
         if (announce != null) {
             return announce;
         }

@@ -1322,6 +1322,11 @@ public class SettingsPreferenceFragment extends PreferenceFragmentCompat {
                 startActivity(new Intent(getContext(), com.kooo.evcam.input.ButtonLabActivity.class)));
         onClick("pref_stargate_lab", pref ->
                 startActivity(new Intent(getContext(), com.kooo.evcam.light.StargateLabActivity.class)));
+        onClick("pref_stargate_studio", pref -> {
+            if (getActivity() instanceof com.kooo.evcam.MainActivity) {
+                ((com.kooo.evcam.MainActivity) getActivity()).openPage(com.kooo.evcam.MainActivity.PAGE_STARGATE);
+            }
+        });
         onClick("pref_ble_signal", pref ->
                 startActivity(new Intent(getContext(), com.kooo.evcam.input.BleSignalActivity.class)));
         int cabinScreenWidth = getResources().getDisplayMetrics().widthPixels;

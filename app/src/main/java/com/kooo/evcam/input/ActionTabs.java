@@ -92,6 +92,7 @@ public final class ActionTabs {
         int gap = dp(res, 8);
         List<ShortcutAction> actions = sorted(context, ShortcutAction.in(group));
         actions.removeIf(offered.negate());
+        actions.removeIf(a -> !ShortcutChoice.available(context, a));
         LinearLayout row = null;
         for (int i = 0; i < actions.size(); i++) {
             if (i % 2 == 0) {

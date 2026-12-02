@@ -33,7 +33,8 @@ import java.util.List;
 /**
  * 7xDash fixed control rail: the strip on the left in Zeekr OS 7, on every page, always in the same place.
  *
- * <p>Top to bottom: Home, Record, Dim, Rear view, Instant capture, Megaphone, EQ, AirPlay, Settings.
+ * <p>Top to bottom: Home, Record, Dim, Rear view, Instant capture, Megaphone, EQ, AirPlay, Stargate
+ * (only on cars with the light show service), Settings.
  * Except Home and Settings, each is a switch: tapping does not change page, it goes through the
  * shortcut path ({@link ShortcutPerformer}), and a cell lights up while on (record red for Record,
  * Zeekr orange for the rest; Home lights up on the home page).</p>
@@ -183,6 +184,15 @@ public class SideRail extends LinearLayout {
         add(R.drawable.ic_airplay, R.string.airplay_title,
                 () -> open(MainActivity.PAGE_AIRPLAY),
                 com.kooo.evcam.airplay.AirPlayService::isRunning, false);
+        // Stargate: only on cars with the light show service (the 7X with the Stargate light
+        // curtain). Opens Stargate Studio; lit while a picture is held or an animation plays.
+        // Debug builds show it everywhere, so the screen can be tried on the emulator
+        if (com.kooo.evcam.light.StargateCurtain.installed(getContext()) || com.kooo.evcam.BuildConfig.DEBUG) {
+            add(R.drawable.ic_stargate, R.string.home_rail_stargate,
+                    () -> open(MainActivity.PAGE_STARGATE),
+                    () -> com.kooo.evcam.light.StargateCurtain.isPlaying()
+                            || com.kooo.evcam.light.StargateCurtain.isHolding(), false);
+        }
         add(R.drawable.ic_settings, R.string.home_rail_settings,
                 () -> open(MainActivity.PAGE_SETTINGS_PREFIX + "screen_recording"), null, false);
     }

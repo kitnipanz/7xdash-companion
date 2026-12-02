@@ -116,6 +116,8 @@
     <!-- Announcements read phrases with the head unit's text-to-speech. From Android 11 an app
          only sees the speech engines it declares it looks for -->
     <queries>
+        <!-- Stargate Studio paints the light curtain through the car's light show service -->
+        <package android:name="com.zeekr.swe.lightshow" />
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>

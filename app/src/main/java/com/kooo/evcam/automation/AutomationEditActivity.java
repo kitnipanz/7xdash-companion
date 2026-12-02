@@ -511,8 +511,8 @@ public class AutomationEditActivity extends AppCompatActivity {
             if (shown[0] != null) {
                 shown[0].dismiss();
             }
-            if (picked == ShortcutAction.ANNOUNCE_PLAY) {
-                AnnouncePick.choose(this, (key, name) -> addShortcut(key));
+            if (com.kooo.evcam.input.ShortcutChoice.needsChoice(picked)) {
+                com.kooo.evcam.input.ShortcutChoice.choose(this, picked, (key, name) -> addShortcut(key));
             } else {
                 addShortcut(picked.key);
             }

@@ -195,8 +195,8 @@ public enum AutomationAction {
         String name = context.getString(action.labelRes);
         if (action == SHORTCUT) {
             ShortcutAction shortcut = ShortcutAction.fromKey(step.choice);
-            if (shortcut == ShortcutAction.ANNOUNCE_PLAY) {
-                return AnnouncePick.label(context, step.choice);
+            if (com.kooo.evcam.input.ShortcutChoice.needsChoice(shortcut)) {
+                return com.kooo.evcam.input.ShortcutChoice.label(context, step.choice);
             }
             return shortcut == null ? name : context.getString(shortcut.labelRes);
         }

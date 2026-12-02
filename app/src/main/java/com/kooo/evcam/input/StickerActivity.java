@@ -190,8 +190,8 @@ public class StickerActivity extends AppCompatActivity implements StickerHub.Wat
     }
 
     private void pick(ShortcutAction action) {
-        if (action == ShortcutAction.ANNOUNCE_PLAY) {
-            com.kooo.evcam.announce.AnnouncePick.choose(this, this::save);
+        if (ShortcutChoice.needsChoice(action)) {
+            ShortcutChoice.choose(this, action, this::save);
         } else {
             save(action);
         }
@@ -711,7 +711,7 @@ public class StickerActivity extends AppCompatActivity implements StickerHub.Wat
             }
             out.append(getString(item.pressKind().labelRes));
             out.append(' ');
-            String announce = com.kooo.evcam.announce.AnnouncePick.label(this, item.action);
+            String announce = ShortcutChoice.label(this, item.action);
             out.append(announce != null ? announce : getString(action.labelRes));
         }
         return out.length() == 0 ? null : out.toString();

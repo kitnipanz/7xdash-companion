@@ -59,7 +59,8 @@ public final class MacroPadView extends View {
         for (int i = 0; i < MacroPadSlots.COUNT; i++) {
             ShortcutAction action = ShortcutAction.fromKey(i < slots.length ? slots[i] : "");
             icons[i] = action == null ? null : tinted(context, action.iconRes, TEXT);
-            labels[i] = action == null ? null : context.getString(action.labelRes);
+            labels[i] = action == null ? null
+                    : com.kooo.evcam.input.ShortcutChoice.buttonLabel(context, slots[i]);
         }
         invalidate();
     }

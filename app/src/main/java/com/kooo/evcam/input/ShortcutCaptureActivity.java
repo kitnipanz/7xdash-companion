@@ -74,8 +74,8 @@ public class ShortcutCaptureActivity extends AppCompatActivity implements Sticke
     }
 
     private void pick(ShortcutAction action) {
-        if (action == ShortcutAction.ANNOUNCE_PLAY) {
-            com.kooo.evcam.announce.AnnouncePick.choose(this, this::save);
+        if (ShortcutChoice.needsChoice(action)) {
+            ShortcutChoice.choose(this, action, this::save);
         } else {
             save(action);
         }

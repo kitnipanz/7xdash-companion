@@ -86,6 +86,11 @@
             android:key="pref_stargate_lab"
             android:title="@string/stargate_lab_title"
             android:summary="@string/stargate_lab_summary" />
+
+        <Preference
+            android:key="pref_stargate_studio"
+            android:title="@string/stargate_studio_title"
+            android:summary="@string/stargate_studio_summary" />
     </PreferenceScreen>
 
     <PreferenceScreen

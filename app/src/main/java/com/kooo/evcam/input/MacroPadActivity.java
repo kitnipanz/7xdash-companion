@@ -105,7 +105,7 @@ public class MacroPadActivity extends AppCompatActivity {
             b.setTextColor(dim);
             b.setIconTint(ColorStateList.valueOf(dim));
         } else {
-            b.setText(action.labelRes);
+            b.setText(ShortcutChoice.buttonLabel(this, slots[i]));
             b.setIconResource(action.iconRes);
         }
         // After the icon is set, or the button's own icon size wins
@@ -137,8 +137,8 @@ public class MacroPadActivity extends AppCompatActivity {
             if (shown[0] != null) {
                 shown[0].dismiss();
             }
-            if (picked == ShortcutAction.ANNOUNCE_PLAY) {
-                com.kooo.evcam.announce.AnnouncePick.choose(this, (key, label) -> save(i, key));
+            if (ShortcutChoice.needsChoice(picked)) {
+                ShortcutChoice.choose(this, picked, (key, label) -> save(i, key));
             } else {
                 save(i, picked.key);
             }

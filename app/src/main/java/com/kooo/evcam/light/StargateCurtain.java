@@ -60,6 +60,8 @@ public final class StargateCurtain {
     private static final int[] SHOW_TYPES = {7, 1, 8};
 
     public static final long HOLD_EVERY_MS = 35_000;
+    /** Fastest frame the car's light show service keeps up with. */
+    static final long MIN_FRAME_MS = 200;
     private static final long CONNECT_TIMEOUT_MS = 8_000;
 
     private static final String PREFS = "stargate_studio";
@@ -369,7 +371,8 @@ public final class StargateCurtain {
             frames.add(f.encode(layout));
         }
         Act act = act(app);
-        long frameMs = Math.max(50, animation.frameMs);
+        // 100 ms killed the car's light show service after about 10 frames (DeadObjectException)
+        long frameMs = Math.max(MIN_FRAME_MS, animation.frameMs);
         final boolean[] reported = {false};
         Runnable[] timeout = new Runnable[1];
 

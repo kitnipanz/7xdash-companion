@@ -194,7 +194,6 @@ public final class Megaphone {
             }
             mic = record;
             MegaphoneVoice voice = new MegaphoneVoice(RATE);
-            record.startRecording();
             byte[] buf = new byte[CHUNK_BYTES];
             long deadline = SystemClock.elapsedRealtime() + MAX_MS;
             long lastLevel = 0L;

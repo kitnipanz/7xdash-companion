@@ -29,7 +29,10 @@ final class VoiceRecorder {
     private volatile int frames;
     private Thread worker;
 
-    /** False when the mic would not open (permission, or another app holds it). */
+    /**
+     * False when the mic would not open (permission, or another app holds it). Takes up to a
+     * second or so: each mic input is listened to before it is used ({@link com.kooo.evcam.input.CabinMic}).
+     */
     boolean start(Level level) {
         com.kooo.evcam.input.CabinMic cabin;
         try {
@@ -38,12 +41,6 @@ final class VoiceRecorder {
             return false;
         }
         if (cabin == null) {
-            return false;
-        }
-        try {
-            cabin.record.startRecording();
-        } catch (RuntimeException e) {
-            cabin.release();
             return false;
         }
         AudioRecord record = cabin.record;

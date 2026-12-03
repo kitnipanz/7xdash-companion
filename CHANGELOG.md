@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.10.4-beta] - 2026-12-03
+
+### Megaphone and announcements
+- **The megaphone and Record hear you again**: on the 7X the car's voice-call mic opens but stays silent outside a phone call, so 1.10.2 sent nothing. Each mic input is now listened to for half a second first, and one that hears nothing at all is skipped: the voice-call mic, then the voice-recognition mic, then the plain mic. Which one was used, and its level, is in the black box and in Send logs.
+
+### Stargate light curtain
+- **Animations run at 200 ms a frame at the fastest**: at 100 ms the car's light show service stopped after about 10 frames. Faster designs play at 200 ms.
+
 ## [1.10.3-beta] - 2026-12-03
 
 ### Stargate light curtain

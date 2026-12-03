@@ -47,6 +47,7 @@ public final class AppLog {
         
         // 保存 Application Context（用于崩溃时保存日志）
         sAppContext = context.getApplicationContext();
+        RemoteLog.init(sAppContext);
         
         // 启动时轮换日志文件
         rotateSessionLogs(context);
@@ -82,6 +83,8 @@ public final class AppLog {
                 }
                 // Crash reports: the exception class and 7xDash code locations, sent on the next start
                 com.kooo.evcam.analytics.Analytics.noteCrash(throwable);
+                // Send logs to 7xDash (when on): the crash goes on the next start
+                RemoteLog.crash(thread, throwable);
                 // 黑匣子在自己的线程上写，崩溃前等它把排队的写完
                 com.kooo.evcam.blackbox.BlackBox.flush(1500);
             } catch (Exception e) {
@@ -255,7 +258,7 @@ public final class AppLog {
             }
         }
         if (level >= Log.WARN) {
-            persistWarning(line, tag, message);
+            persistWarning(level, line, tag, message);
         }
     }
 
@@ -293,7 +296,7 @@ public final class AppLog {
     private static final Map<String, long[]> LAST_WARNING = new HashMap<>();
     private static Handler warningWriter;
 
-    private static void persistWarning(String line, String tag, String message) {
+    private static void persistWarning(int level, String line, String tag, String message) {
         final Context context = sAppContext;
         if (context == null) {
             return;
@@ -325,6 +328,7 @@ public final class AppLog {
                     .append(" identical messages in the minute before this one were not saved)\n");
         }
         final String entry = text.toString();
+        RemoteLog.warning(level, tag, message);
         warningWriter().post(() -> appendWarning(context, entry));
     }
 

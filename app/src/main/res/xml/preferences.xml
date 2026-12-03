@@ -838,6 +838,11 @@
             android:title="@string/set_signal_snapshot_title"
             android:summary="@string/set_signal_snapshot_summary" />
 
+        <SwitchPreferenceCompat
+            android:key="pref_remote_logs"
+            android:title="@string/set_remote_logs_title"
+            android:summary="@string/set_remote_logs_summary" />
+
         <Preference
             android:key="pref_diagnostics"
             android:title="@string/set_diagnostics_title"

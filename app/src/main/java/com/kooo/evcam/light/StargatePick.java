@@ -87,10 +87,8 @@ public final class StargatePick {
                     android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
+        // Failures are shown by StargateCurtain itself
         StargateCurtain.paint(context, a, (ok, line) -> {
-            if (!ok) {
-                com.kooo.evcam.ui.Notice.makeText(context, line, android.widget.Toast.LENGTH_SHORT).show();
-            }
         });
     }
 

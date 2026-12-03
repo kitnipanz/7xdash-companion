@@ -94,6 +94,7 @@ public final class DiagnosticsCollector {
         timings.run("recordings", () -> RecentRecordings.appendTo(sb, context));
         timings.run("logcat", () -> appendLogcat(sb));
         timings.run("app warnings", () -> appendAppWarnings(sb, context));
+        timings.run("stargate", () -> appendStargateLog(sb, context));
 
         String took = timings.describe();
         sb.append('\n').append("## 生成耗时（从长到短）").append('\n').append(took).append('\n');
@@ -1262,6 +1263,25 @@ public final class DiagnosticsCollector {
     }
 
     private static final int APP_WARNINGS_MAX = 150;
+
+    /** The Stargate curtain's own log (files/logs/stargate.log), kept across restarts. */
+    private static void appendStargateLog(StringBuilder sb, Context context) {
+        List<String> lines = com.kooo.evcam.light.StargateLog.tail(context, STARGATE_LOG_MAX);
+        if (lines.isEmpty() && !com.kooo.evcam.light.StargateCurtain.installed(context)) {
+            return;
+        }
+        sb.append('\n').append("## 9.2 Stargate curtain log (last ").append(STARGATE_LOG_MAX)
+                .append(" lines)").append('\n');
+        if (lines.isEmpty()) {
+            sb.append("(nothing sent yet)").append('\n');
+            return;
+        }
+        for (String line : lines) {
+            sb.append(line).append('\n');
+        }
+    }
+
+    private static final int STARGATE_LOG_MAX = 300;
 
     private static void appendLogcat(StringBuilder sb) {
         sb.append("## 9. 最近日志（本进程）").append('\n');

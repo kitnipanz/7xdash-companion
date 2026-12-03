@@ -116,6 +116,9 @@
     <string name="set_camera_mapping_summary">Choose which camera feeds the surround, front cabin and rear cabin views (troubleshooting)</string>
     <string name="set_diagnostics_title">Diagnostics</string>
     <string name="set_diagnostics_summary">View and export camera, display and storage details and recent logs</string>
+    <string name="set_remote_logs_title">Send logs to 7xDash</string>
+    <string name="set_remote_logs_summary">Warnings, errors with stack traces and Stargate steps go to the 7xDash server as they happen, kept 14 days</string>
+    <string name="set_remote_logs_summary_device">Warnings, errors with stack traces and Stargate steps go to the 7xDash server as they happen, kept 14 days. This car: %1$s</string>
     <!-- System info (experimental): groups, signal names, values -->
     <string name="set_vehicle_info_title">System info (experimental)</string>
     <string name="set_vehicle_info_summary">Vehicle signals the head unit exposes and their current state; ticked items appear on the Driving info bar</string>
@@ -2274,6 +2277,7 @@ Then reopen this app.</string>
     <string name="shortcut_action_stargate_stop">Stop Stargate</string>
     <string name="stargate_play_named">Stargate: %1$s</string>
     <string name="stargate_design_missing">Stargate design was deleted</string>
+    <string name="stargate_error_notice">Stargate: %1$s</string>
     <string name="stargate_pick_title">Which design should it play?</string>
     <string name="stargate_pick_none_saved">Nothing saved yet. Make one on the Stargate page, or pick a ready-made one below.</string>
     <string name="automation_tailgate_bad">Tailgate height must be 50 to 100%</string>

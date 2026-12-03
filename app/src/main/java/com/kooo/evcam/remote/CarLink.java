@@ -52,6 +52,12 @@ public final class CarLink {
         return WS;
     }
 
+    /** The hub over HTTPS (or HTTP for a debug hub on the development machine). */
+    public static String hubHttp() {
+        String ws = wsBase();
+        return ws.startsWith("wss://") ? "https://" + ws.substring(6) : "http://" + ws.substring(5);
+    }
+
     public interface Ui {
         void onLink(Snapshot snap);
     }

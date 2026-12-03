@@ -116,6 +116,9 @@
     <string name="set_camera_mapping_summary">เลือกกล้องที่ป้อนภาพรอบคัน ห้องโดยสารหน้า และห้องโดยสารหลัง (สำหรับแก้ปัญหา)</string>
     <string name="set_diagnostics_title">การวินิจฉัย</string>
     <string name="set_diagnostics_summary">ดูและส่งออกรายละเอียดกล้อง หน้าจอ ที่เก็บข้อมูล และบันทึกล่าสุด</string>
+    <string name="set_remote_logs_title">ส่งบันทึกไปที่ 7xDash</string>
+    <string name="set_remote_logs_summary">คำเตือน ข้อผิดพลาดพร้อม stack trace และขั้นตอน Stargate ส่งไปเซิร์ฟเวอร์ 7xDash ทันที เก็บไว้ 14 วัน</string>
+    <string name="set_remote_logs_summary_device">คำเตือน ข้อผิดพลาดพร้อม stack trace และขั้นตอน Stargate ส่งไปเซิร์ฟเวอร์ 7xDash ทันที เก็บไว้ 14 วัน รถคันนี้: %1$s</string>
     <!-- System info (experimental): groups, signal names, values -->
     <string name="set_vehicle_info_title">ข้อมูลระบบ (ทดลอง)</string>
     <string name="set_vehicle_info_summary">สัญญาณรถที่หัวเครื่องเปิดให้อ่านและสถานะปัจจุบัน รายการที่ติ๊กจะแสดงบนแถบข้อมูลการขับขี่</string>
@@ -2249,6 +2252,7 @@
     <string name="shortcut_action_stargate_stop">หยุด Stargate</string>
     <string name="stargate_play_named">Stargate: %1$s</string>
     <string name="stargate_design_missing">ลาย Stargate ถูกลบไปแล้ว</string>
+    <string name="stargate_error_notice">Stargate: %1$s</string>
     <string name="stargate_pick_title">จะให้เล่นลายไหน?</string>
     <string name="stargate_pick_none_saved">ยังไม่มีลายที่บันทึกไว้ สร้างได้ที่หน้า Stargate หรือเลือกลายสำเร็จรูปด้านล่าง</string>
     <string name="automation_tailgate_bad">ความสูงฝาท้ายต้องอยู่ระหว่าง 50 ถึง 100%</string>

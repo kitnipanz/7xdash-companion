@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.10.1-beta] - 2026-12-03
+
+### Logs
+- **Send logs to 7xDash** (Settings → System, on by default): warnings, errors with their stack traces, crashes and Stargate steps go to the 7xDash server as they happen and are kept 14 days, so a problem on the car can be looked at without adb. The setting shows this car's id. Turn it off to stop sending. Lines wait while the car is offline; a crash is sent on the next start.
+- **Stargate log**: every send is written to its own file with the settings used, each call to the car's light show service and what came back, the first frame's bytes, and any error with its stack trace. It is in Diagnostics (section 9.2).
+
+### Stargate light curtain
+- **Errors are shown**: a send that fails says why on screen, from the page, a button, the Macro pad or an automation: not in P, no light show service, no car show to start, the service not answering or dropping out, an animation that stopped. The same message is not repeated within 10 seconds.
+- **Sends when the gear is not known**: it was refused with "Only in P (gear unknown)" whenever the head unit had not reported the gear. Now only D, R and N stop it; an animation still stops when the car leaves P.
+- **A call the car ignores is an error**: it used to say Painted when the light show service did not take the call.
+
 ## [1.10.0-beta] - 2026-12-03
 
 ### Stargate light curtain

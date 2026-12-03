@@ -14,7 +14,6 @@ import android.os.Looper;
 import android.os.Parcel;
 import android.os.SystemClock;
 
-import com.kooo.evcam.AppLog;
 import com.kooo.evcam.telemetry.Telemetry;
 
 import java.util.ArrayList;
@@ -38,8 +37,6 @@ import java.util.Locale;
  * Only in P: a moving picture on the front of the car is not for driving.
  */
 public final class StargateCurtain {
-
-    private static final String TAG = "StargateCurtain";
 
     public static final String PACKAGE = "com.zeekr.swe.lightshow";
     private static final String SERVICE = "com.zeekr.lightshowservice.LightShowService";
@@ -107,7 +104,13 @@ public final class StargateCurtain {
                 return;
             }
             if (!a.isAnimated()) {
-                send(holdContext, a, (ok, line) -> AppLog.i(TAG, "hold: " + line));
+                Context c = holdContext;
+                send(c, a, (ok, line) -> {
+                    StargateLog.i("hold: " + line);
+                    if (!ok) {
+                        alert(c, "Hold: " + line);
+                    }
+                });
             }
             MAIN_HANDLER.postDelayed(this, HOLD_EVERY_MS);
         }
@@ -117,6 +120,7 @@ public final class StargateCurtain {
     private static int generation;
     private static ServiceConnection playConnection;
     private static Context playContext;
+    private static volatile int framesPushed;
 
     private StargateCurtain() {
     }
@@ -172,11 +176,17 @@ public final class StargateCurtain {
 
     // ================================================================= paint
 
-    /** Refused outside P: a picture on the front of the car is not for driving. */
+    /**
+     * Refused in D, R or N: a picture on the front of the car is not for driving. When the gear
+     * is not known (the car has not said, or this head unit does not report it) it is let
+     * through: the car's own light show service has its own checks.
+     */
     static String parkedBlock() {
         String gear = Telemetry.get().latest().gear;
-        return "P".equals(gear) ? null
-                : "Only in P (gear " + (gear == null ? "unknown" : gear) + ")";
+        if (gear == null || gear.isEmpty() || "P".equals(gear)) {
+            return null;
+        }
+        return "Only in P (gear " + gear + ")";
     }
 
     /**
@@ -185,14 +195,25 @@ public final class StargateCurtain {
      */
     public static void paint(Context context, StargateAnimation animation, Result result) {
         Context app = context.getApplicationContext();
+        StargateLog.attach(app);
         String blocked = parkedBlock();
+        StargateLog.i("send " + (animation.isAnimated()
+                ? animation.size() + " frames, " + animation.frameMs + " ms" : "still")
+                + " · layout " + layout(app) + ", act " + act(app)
+                + ", gear " + Telemetry.get().latest().gear
+                + ", service " + (installed(app) ? "installed" : "MISSING"));
         if (blocked != null) {
+            StargateLog.w("refused: " + blocked);
+            alert(app, blocked);
             MAIN_HANDLER.post(() -> result.done(false, blocked));
             return;
         }
         stopPlaying();
         StargateAnimation copy = animation.copy();
         Result remember = (ok, line) -> {
+            if (!ok) {
+                alert(app, line);
+            }
             if (ok) {
                 prefs(app).edit().putString(KEY_FRAMES, copy.saveFrames()).putInt(KEY_MS, copy.frameMs)
                         .putLong(KEY_PAINTED_AT, System.currentTimeMillis()).apply();
@@ -209,13 +230,18 @@ public final class StargateCurtain {
     /** Paints the last still picture again every {@link #HOLD_EVERY_MS} while the app runs. */
     public static void hold(Context context) {
         holdContext = context.getApplicationContext();
+        StargateLog.attach(holdContext);
         if (!holding) {
+            StargateLog.i("hold on (repaint every " + HOLD_EVERY_MS / 1000 + " s)");
             holding = true;
             MAIN_HANDLER.postDelayed(HOLD_TICK, HOLD_EVERY_MS);
         }
     }
 
     public static void stopHold() {
+        if (holding) {
+            StargateLog.i("hold off");
+        }
         holding = false;
         MAIN_HANDLER.removeCallbacks(HOLD_TICK);
     }
@@ -230,9 +256,35 @@ public final class StargateCurtain {
 
     /** Stops holding and playing, and forgets the picture; the car goes back to its own curtain. */
     public static void forget(Context context) {
+        StargateLog.attach(context);
+        StargateLog.i("stop: curtain back to the car's own");
         stopHold();
         stopPlaying();
         prefs(context).edit().remove(KEY_FRAMES).remove(KEY_MS).remove(KEY_PAINTED_AT).apply();
+    }
+
+    // ================================================================= errors
+
+    private static final long ALERT_REPEAT_MS = 10_000;
+    private static String lastAlert;
+    private static long lastAlertAt;
+
+    /**
+     * Tells the driver something went wrong, wherever the send came from (page, button, Macro
+     * pad, automation). The same line again within {@link #ALERT_REPEAT_MS} is not repeated.
+     */
+    private static void alert(Context context, String line) {
+        Context app = context.getApplicationContext();
+        MAIN_HANDLER.post(() -> {
+            long now = SystemClock.uptimeMillis();
+            if (line.equals(lastAlert) && now - lastAlertAt < ALERT_REPEAT_MS) {
+                return;
+            }
+            lastAlert = line;
+            lastAlertAt = now;
+            com.kooo.evcam.ui.Notice.makeText(app, app.getString(com.kooo.evcam.R.string.stargate_error_notice, line),
+                    android.widget.Toast.LENGTH_LONG).show();
+        });
     }
 
     // ================================================================= one still picture
@@ -255,7 +307,7 @@ public final class StargateCurtain {
         Act act = act(app);
         bindOnce(app, (main, finish) -> {
             IBinder player = setUp(app, main, act, new String[1]);
-            push(player, bytes);
+            push(player, bytes, false);
             return "Painted" + suffix(app, bytes.length);
         }, result);
     }
@@ -281,13 +333,14 @@ public final class StargateCurtain {
                 app.unbindService(holder[0]);
             } catch (Throwable ignored) {
             }
-            AppLog.i(TAG, (ok ? "painted: " : "failed: ") + line);
+            StargateLog.i((ok ? "painted: " : "failed: ") + line);
             result.done(ok, line);
         });
 
         holder[0] = new ServiceConnection() {
             @Override
             public void onServiceConnected(ComponentName name, IBinder service) {
+                StargateLog.i("bound " + name.flattenToShortString());
                 work().post(() -> {
                     try {
                         finish.accept(true, job.run(service, null));
@@ -302,6 +355,7 @@ public final class StargateCurtain {
             }
         };
         timeout[0] = () -> finish.accept(false, "Light show service did not answer");
+        StargateLog.i("binding " + PACKAGE + "/" + SERVICE);
         if (!bind(app, intent, holder[0])) {
             finish.accept(false, "No light show service on this car (" + PACKAGE + ")");
             return;
@@ -313,11 +367,13 @@ public final class StargateCurtain {
         try {
             return app.bindService(intent, c, Context.BIND_AUTO_CREATE);
         } catch (Throwable t) {
+            StargateLog.w("bindService threw " + t);
             return false;
         }
     }
 
     private static String describe(Throwable t) {
+        StargateLog.w("error: " + android.util.Log.getStackTraceString(t).trim().replace("\n\t", " | "));
         return "Light show service: " + t.getClass().getSimpleName()
                 + (t.getMessage() == null ? "" : " " + t.getMessage());
     }
@@ -343,7 +399,7 @@ public final class StargateCurtain {
             }
             reported[0] = true;
             MAIN_HANDLER.removeCallbacks(timeout[0]);
-            AppLog.i(TAG, (ok ? "playing: " : "failed: ") + line);
+            StargateLog.i((ok ? "playing: " : "failed: ") + line);
             if (!ok && gen == generation) {
                 stopPlaying();
             }
@@ -353,13 +409,14 @@ public final class StargateCurtain {
         ServiceConnection connection = new ServiceConnection() {
             @Override
             public void onServiceConnected(ComponentName name, IBinder main) {
+                StargateLog.i("bound " + name.flattenToShortString() + " for playing");
                 work().post(() -> {
                     if (gen != generation) {
                         return;
                     }
                     try {
                         IBinder player = setUp(app, main, act, new String[1]);
-                        push(player, frames.get(0));
+                        push(player, frames.get(0), false);
                         report.accept(true, "Playing " + frames.size() + " frames, " + frameMs + " ms each"
                                 + suffix(app, frames.get(0).length));
                         tick(app, gen, main, player, frames, 1, frameMs, act, SystemClock.uptimeMillis());
@@ -372,7 +429,8 @@ public final class StargateCurtain {
             @Override
             public void onServiceDisconnected(ComponentName name) {
                 // The service died; bindService brings it back and onServiceConnected sets up again
-                AppLog.w(TAG, "light show service disconnected while playing");
+                StargateLog.w("light show service disconnected while playing");
+                alert(app, "Light show service stopped while playing");
             }
         };
         playConnection = connection;
@@ -393,7 +451,7 @@ public final class StargateCurtain {
                 return;
             }
             if (parkedBlock() != null) {
-                AppLog.i(TAG, "stopped playing: left P");
+                StargateLog.i("stopped playing: left P");
                 MAIN_HANDLER.post(() -> {
                     if (gen == generation) {
                         stopPlaying();
@@ -404,13 +462,17 @@ public final class StargateCurtain {
             IBinder p = player;
             long at = setUpAt;
             try {
-                if (SystemClock.uptimeMillis() - setUpAt >= HOLD_EVERY_MS) {
+                boolean again = SystemClock.uptimeMillis() - setUpAt >= HOLD_EVERY_MS;
+                if (again) {
+                    StargateLog.i("set up again after " + index + " frames");
                     p = setUp(app, main, act, new String[1]);
                     at = SystemClock.uptimeMillis();
                 }
-                push(p, frames.get(index % frames.size()));
+                push(p, frames.get(index % frames.size()), !again);
+                framesPushed = index + 1;
             } catch (Throwable t) {
-                AppLog.w(TAG, "frame failed, stopping: " + t);
+                StargateLog.w("frame failed, stopping: " + t);
+                alert(app, "Animation stopped: " + describe(t));
                 MAIN_HANDLER.post(() -> {
                     if (gen == generation) {
                         stopPlaying();
@@ -427,6 +489,10 @@ public final class StargateCurtain {
         generation++;
         ServiceConnection c = playConnection;
         playConnection = null;
+        if (c != null) {
+            StargateLog.i("animation stopped after " + framesPushed + " frames");
+        }
+        framesPushed = 0;
         if (c != null && playContext != null) {
             try {
                 playContext.unbindService(c);
@@ -440,30 +506,30 @@ public final class StargateCurtain {
     /** Registers, gets the player, switches it on and runs the act. Returns the player. */
     private static IBinder setUp(Context app, IBinder main, Act act, String[] note) throws Exception {
         try {
-            call(main, MAIN, MAIN_REGISTER, p -> {
+            call(main, MAIN, MAIN_REGISTER, "register", false, p -> {
                 p.writeStrongBinder(TOKEN);
                 p.writeString(app.getPackageName());
             });
         } catch (Exception e) {
             // Not needed on every version
-            AppLog.w(TAG, "register: " + e);
+            StargateLog.w("register: " + e);
         }
-        IBinder player = getBinder(main, MAIN_PLAYER);
+        IBinder player = getBinder(main, MAIN_PLAYER, "player");
         if (player == null) {
             throw new IllegalStateException("no player");
         }
-        call(player, PLAYER, PLAYER_ENABLE, p -> p.writeInt(1));
+        call(player, PLAYER, PLAYER_ENABLE, "enable", false, p -> p.writeInt(1));
         if (act != Act.NONE) {
-            IBinder data = getBinder(main, MAIN_DATA);
+            IBinder data = getBinder(main, MAIN_DATA, "data");
             ShowInfo show = data == null ? null : firstShow(data);
             if (show != null) {
                 if (act == Act.START) {
-                    call(player, PLAYER, PLAYER_START, p -> {
+                    call(player, PLAYER, PLAYER_START, "start show", false, p -> {
                         p.writeInt(1);
                         show.write(p);
                     });
                 } else {
-                    call(player, PLAYER, PLAYER_PREVIEW, p -> {
+                    call(player, PLAYER, PLAYER_PREVIEW, "preview show", false, p -> {
                         p.writeInt(1);
                         show.write(p);
                         p.writeInt(1);
@@ -473,14 +539,23 @@ public final class StargateCurtain {
                         + (show.name == null ? "#" + show.id : show.name) + "\"";
             } else {
                 note[0] = "no car show found to " + act.name().toLowerCase(Locale.ROOT);
+                StargateLog.w(note[0]);
+                alert(app, "No car light show found to " + act.name().toLowerCase(Locale.ROOT)
+                        + "; the curtain may not take the dots");
             }
-            AppLog.i(TAG, "set up: " + note[0]);
+            StargateLog.i("set up: " + note[0]);
+        } else {
+            StargateLog.i("set up: act none, dots only");
         }
         return player;
     }
 
-    private static void push(IBinder player, byte[] bytes) throws Exception {
-        call(player, PLAYER, PLAYER_FRAME, p -> {
+    private static void push(IBinder player, byte[] bytes, boolean quiet) throws Exception {
+        if (!quiet) {
+            StargateLog.i("frame " + StargateLog.bytes(bytes) + ", size " + StargateFrame.WIDTH
+                    + "x" + StargateFrame.HEIGHT);
+        }
+        call(player, PLAYER, PLAYER_FRAME, "frame", quiet, p -> {
             p.writeByteArray(bytes);
             p.writeInt(StargateFrame.WIDTH);
             p.writeInt(StargateFrame.HEIGHT);
@@ -491,28 +566,56 @@ public final class StargateCurtain {
         void write(Parcel p);
     }
 
-    private static void call(IBinder binder, String descriptor, int code, Writer writer) throws Exception {
+    /**
+     * One call by hand. Logged with what came back: transact() false means the service did not
+     * take the call at all (wrong code or descriptor). Quiet calls (frames 2 onwards) log only
+     * when something goes wrong.
+     */
+    private static void call(IBinder binder, String descriptor, int code, String what, boolean quiet,
+                             Writer writer) throws Exception {
         Parcel data = Parcel.obtain();
         Parcel reply = Parcel.obtain();
+        String name = what + " (" + descriptor.substring(descriptor.lastIndexOf('.') + 1) + " #" + code + ")";
         try {
             data.writeInterfaceToken(descriptor);
             writer.write(data);
-            binder.transact(code, data, reply, 0);
-            reply.readException();
+            int sent = data.dataSize();
+            boolean took = binder.transact(code, data, reply, 0);
+            try {
+                reply.readException();
+            } catch (Exception e) {
+                StargateLog.w(name + ": service threw " + e);
+                throw e;
+            }
+            if (!took) {
+                StargateLog.w(name + ": transact returned false (service did not take it), sent " + sent + " B");
+                throw new IllegalStateException(what + " call not taken by the service (#" + code + ")");
+            } else if (!quiet) {
+                StargateLog.i(name + ": ok, sent " + sent + " B, reply " + reply.dataSize() + " B");
+            }
         } finally {
             data.recycle();
             reply.recycle();
         }
     }
 
-    private static IBinder getBinder(IBinder main, int code) throws Exception {
+    private static IBinder getBinder(IBinder main, int code, String what) throws Exception {
         Parcel data = Parcel.obtain();
         Parcel reply = Parcel.obtain();
         try {
             data.writeInterfaceToken(MAIN);
-            main.transact(code, data, reply, 0);
+            boolean took = main.transact(code, data, reply, 0);
             reply.readException();
-            return reply.readStrongBinder();
+            IBinder b = reply.readStrongBinder();
+            String desc = null;
+            try {
+                desc = b == null ? null : b.getInterfaceDescriptor();
+            } catch (Exception ignored) {
+                // Only for the log
+            }
+            StargateLog.i("get " + what + " (IMainLightShow #" + code + "): "
+                    + (!took ? "transact returned false" : b == null ? "null" : desc));
+            return b;
         } finally {
             data.recycle();
             reply.recycle();
@@ -523,11 +626,20 @@ public final class StargateCurtain {
         for (int type : SHOW_TYPES) {
             try {
                 List<ShowInfo> shows = shows(dataBinder, type);
+                StringBuilder names = new StringBuilder();
+                for (ShowInfo s : shows) {
+                    names.append(names.length() == 0 ? "" : ", ").append(s.id).append(' ').append(s.name);
+                }
+                StargateLog.i("shows of type " + type + ": " + shows.size()
+                        + (shows.isEmpty() ? "" : " [" + names + "]"));
                 if (!shows.isEmpty()) {
-                    return shows.get(0);
+                    ShowInfo s = shows.get(0);
+                    StargateLog.i("using show id=" + s.id + " name=" + s.name + " type=" + s.type
+                            + " path=" + s.path);
+                    return s;
                 }
             } catch (Exception e) {
-                AppLog.w(TAG, "shows of type " + type + ": " + e);
+                StargateLog.w("shows of type " + type + ": " + e);
             }
         }
         return null;

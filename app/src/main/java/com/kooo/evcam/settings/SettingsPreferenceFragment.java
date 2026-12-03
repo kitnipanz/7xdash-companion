@@ -1282,6 +1282,13 @@ public class SettingsPreferenceFragment extends PreferenceFragmentCompat {
                     com.kooo.evcam.ui.Notice.makeText(ctx, ok ? message
                             : ctx.getString(R.string.signal_snapshot_failed, message), android.widget.Toast.LENGTH_LONG).show());
         });
+        bindSwitch("pref_remote_logs", com.kooo.evcam.RemoteLog.enabled(requireContext()),
+                value -> com.kooo.evcam.RemoteLog.setEnabled(requireContext(), value));
+        androidx.preference.Preference remoteLogs = findPreference("pref_remote_logs");
+        if (remoteLogs != null) {
+            remoteLogs.setSummary(getString(R.string.set_remote_logs_summary_device,
+                    com.kooo.evcam.RemoteLog.deviceId(requireContext())));
+        }
         onClick("pref_diagnostics", pref ->
                 startActivity(new Intent(getContext(), DiagnosticsActivity.class)));
         // 系统信息（试验性）：车机能读到的车辆信号。只在这一页开着时多读浮点和定位，离开就放掉（离散信号熄屏判断一直在读）

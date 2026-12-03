@@ -40,7 +40,7 @@ import java.util.regex.PatternSyntaxException;
 /**
  * Experiment: can 7xDash drive the Stargate light curtain (the front light bar of the 7X AWD
  * Performance)? Everything here only looks, except the Read or send box on the screen, which
- * goes through {@link CarAmbientLab#sendAny} (parked only, after asking).
+ * goes through {@link CarAmbientLab#sendAny} (any gear, after asking).
  *
  * <ul>
  *   <li><b>Find</b>: every ECARX function whose name matches the words, with what it reads now.</li>

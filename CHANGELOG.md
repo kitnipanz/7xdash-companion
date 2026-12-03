@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.10.3-beta] - 2026-12-03
+
+### Stargate light curtain
+- **Any gear**: Send, hold and animations no longer check the gear, and an animation no longer stops when the car leaves P. The car's own light show service decides when the curtain may light. The gear is still written in the Stargate log.
+- **Stargate lab and Button lab send in any gear**: Send to a car setting still asks first, but no longer needs P. The gear is written with each send in the black box.
+
 ## [1.10.2-beta] - 2026-12-03
 
 ### Megaphone and announcements

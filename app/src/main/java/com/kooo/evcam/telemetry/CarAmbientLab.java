@@ -307,16 +307,12 @@ public final class CarAmbientLab {
 
     /**
      * Sends {@code value} to any function, in {@code zone} when one is given, then reads it back.
-     * Parked only ({@link #parkedBlock}): this can reach anything the car has. Blocking.
+     * Any gear, after the screen asked: this can reach anything the car has. The gear is noted with
+     * each send. Blocking.
      */
     public static String sendAny(Context context, int id, Integer zone, int value) {
         String target = String.format(Locale.US, "0x%08X%s = %d", id,
                 zone == null ? "" : String.format(Locale.US, " zone 0x%X", zone), value);
-        String blocked = parkedBlock(Telemetry.get().latest().gear);
-        if (blocked != null) {
-            BlackBox.note("Car lab send " + target + ": " + blocked);
-            return blocked;
-        }
         String failed = zone == null ? write(context, id, value) : writeInZone(context, id, zone, value);
         try {
             Thread.sleep(400);
@@ -324,7 +320,8 @@ public final class CarAmbientLab {
             Thread.currentThread().interrupt();
         }
         Integer after = zone == null ? value(context, id) : valueInZone(context, id, zone);
-        String line = "set " + target + " → " + (failed == null ? "sent" : failed) + " · reads " + after;
+        String line = "set " + target + " → " + (failed == null ? "sent" : failed) + " · reads " + after
+                + " · gear " + Telemetry.get().latest().gear;
         BlackBox.note("Car lab: " + line);
         AppLog.i(TAG, line);
         return line;

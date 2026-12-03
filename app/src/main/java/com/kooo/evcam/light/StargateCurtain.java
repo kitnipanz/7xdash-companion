@@ -34,7 +34,7 @@ import java.util.Locale;
  *   <li>An animation keeps the service bound and hands over one frame after another until
  *       {@link #stop}, setting up again every {@link #HOLD_EVERY_MS}.</li>
  * </ul>
- * Only in P: a moving picture on the front of the car is not for driving.
+ * Any gear: the car's own light show service decides when the curtain may light.
  */
 public final class StargateCurtain {
 
@@ -177,37 +177,17 @@ public final class StargateCurtain {
     // ================================================================= paint
 
     /**
-     * Refused in D, R or N: a picture on the front of the car is not for driving. When the gear
-     * is not known (the car has not said, or this head unit does not report it) it is let
-     * through: the car's own light show service has its own checks.
-     */
-    static String parkedBlock() {
-        String gear = Telemetry.get().latest().gear;
-        if (gear == null || gear.isEmpty() || "P".equals(gear)) {
-            return null;
-        }
-        return "Only in P (gear " + gear + ")";
-    }
-
-    /**
      * Paints a still picture once, or starts playing an animation until {@link #stop}. Remembers
      * it as what is on the curtain.
      */
     public static void paint(Context context, StargateAnimation animation, Result result) {
         Context app = context.getApplicationContext();
         StargateLog.attach(app);
-        String blocked = parkedBlock();
         StargateLog.i("send " + (animation.isAnimated()
                 ? animation.size() + " frames, " + animation.frameMs + " ms" : "still")
                 + " · layout " + layout(app) + ", act " + act(app)
                 + ", gear " + Telemetry.get().latest().gear
                 + ", service " + (installed(app) ? "installed" : "MISSING"));
-        if (blocked != null) {
-            StargateLog.w("refused: " + blocked);
-            alert(app, blocked);
-            MAIN_HANDLER.post(() -> result.done(false, blocked));
-            return;
-        }
         stopPlaying();
         StargateAnimation copy = animation.copy();
         Result remember = (ok, line) -> {
@@ -443,20 +423,11 @@ public final class StargateCurtain {
         MAIN_HANDLER.postDelayed(timeout[0], CONNECT_TIMEOUT_MS);
     }
 
-    /** One frame, then the next one is booked; stops when the generation changes or out of P. */
+    /** One frame, then the next one is booked; stops when the generation changes. */
     private static void tick(Context app, int gen, IBinder main, IBinder player, List<byte[]> frames,
                              int index, long frameMs, Act act, long setUpAt) {
         work().postDelayed(() -> {
             if (gen != generation) {
-                return;
-            }
-            if (parkedBlock() != null) {
-                StargateLog.i("stopped playing: left P");
-                MAIN_HANDLER.post(() -> {
-                    if (gen == generation) {
-                        stopPlaying();
-                    }
-                });
                 return;
             }
             IBinder p = player;

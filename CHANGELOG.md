@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.10.6-beta] - 2026-12-04
+
+### Dash panel
+- **Battery percent** after the clock, with a small battery filled to match: green from 50%, yellow from 21%, red at 20% and under. It is the car's own figure; it stays hidden until the car reports it.
+
 ## [1.10.5-beta] - 2026-12-03
 
 ### Stargate light curtain

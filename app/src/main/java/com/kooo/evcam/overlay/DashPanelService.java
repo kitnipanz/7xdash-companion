@@ -584,6 +584,7 @@ public class DashPanelService extends Service implements Telemetry.Listener {
                 0xFFFFFFFF, androidx.core.content.ContextCompat.getColor(this, com.kooo.evcam.R.color.energy),
                 androidx.core.content.ContextCompat.getColor(this, com.kooo.evcam.R.color.recording)));
         view.controls(config.isDimOverlayEnabled(), quitArmed);
+        view.battery(Telemetry.get().readings().number(com.kooo.evcam.telemetry.Signal.BATTERY));
         view.show(Telemetry.get().latest(),
                 RecordingCoordinator.get(this).isRecordingOrResuming(), blink);
         if (gaugeView != null) {

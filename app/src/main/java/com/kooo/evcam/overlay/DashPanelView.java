@@ -74,10 +74,15 @@ public final class DashPanelView extends View {
     private static final int DIM = 0xFF8E9096;
     private static final int BUTTON = 0xFF26282C;
     private static final int TURN_ON = 0xFF3DD68C;
+    /** Battery fill: 50% and over, 21–49%, 20% and under. */
+    private static final int BATTERY_OK = 0xFF3DD68C;
+    private static final int BATTERY_MID = 0xFFFFC53D;
+    private static final int BATTERY_LOW = 0xFFFF4D4F;
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
+    private final android.graphics.Rect digit = new android.graphics.Rect();
     private final Path arrow = new Path();
     private final Drawable[] icons = new Drawable[ICONS.length];
     /** On the minimize button while minimized: maximize, lit, so the way back to the panel is plain to see. */
@@ -89,6 +94,8 @@ public final class DashPanelView extends View {
     private VehicleState state;
     private boolean rec;
     private boolean blinkOn = true;
+    /** The car's battery now, 0–100, or null while it has not said. */
+    private Float battery;
     /** Battery at arrival line (beta), or null. */
     private String arrival;
     private int arrivalColor = TEXT;
@@ -164,6 +171,15 @@ public final class DashPanelView extends View {
         return Math.round(width / (stacked ? PILL_U / 100f : MINI_ASPECT));
     }
 
+    /** The car's battery now (0–100), shown after the clock; null hides it. */
+    public void battery(Float percent) {
+        Float next = percent == null ? null : Math.max(0f, Math.min(100f, percent));
+        if (next == null ? battery != null : battery == null || Math.round(next) != Math.round(battery)) {
+            battery = next;
+            invalidate();
+        }
+    }
+
     /** The battery at arrival line at the top, or null for none. */
     public void arrival(String line, int color) {
         this.arrival = line;
@@ -232,6 +248,39 @@ public final class DashPanelView extends View {
         return getWidth() - (COLUMN_U + GAP_U) * unit();
     }
 
+    /**
+     * A small battery, filled to {@code percent}, and the percent after it, on the clock's baseline
+     * {@code base}, starting at {@code left}. Green from 50%, yellow from 21%, red at 20% and under.
+     */
+    private void drawBattery(Canvas canvas, float left, float base, float u, float percent) {
+        int color = percent >= 50f ? BATTERY_OK : percent > 20f ? BATTERY_MID : BATTERY_LOW;
+        // As tall as the digits and centred on them (not on the line's full height, which sat it high)
+        text.getTextBounds("0", 0, 1, digit);
+        float h = digit.height();
+        float bw = h * 2f;
+        float top = base - h;
+        float stroke = 1.2f * u;
+        fill.setStyle(Paint.Style.STROKE);
+        fill.setStrokeWidth(stroke);
+        fill.setColor(DIM);
+        // the outline drawn inside the box, so the icon is no taller than the digits
+        rect.set(left + stroke / 2, top + stroke / 2, left + bw - stroke / 2, top + h - stroke / 2);
+        canvas.drawRoundRect(rect, 1.5f * u, 1.5f * u, fill);
+        fill.setStyle(Paint.Style.FILL);
+        rect.set(left + bw, top + h * 0.3f, left + bw + 1.5f * u, top + h * 0.7f);
+        canvas.drawRect(rect, fill);
+        float inner = bw - 2 * stroke;
+        fill.setColor(color);
+        // never thinner than a sliver, so a low battery still shows its red
+        float filled = percent <= 0f ? 0f : Math.max(0.15f, percent / 100f);
+        rect.set(left + stroke, top + stroke, left + stroke + inner * filled, top + h - stroke);
+        canvas.drawRect(rect, fill);
+        text.setTextAlign(Paint.Align.LEFT);
+        text.setColor(TEXT);
+        canvas.drawText(Math.round(percent) + "%", left + bw + 4 * u, base, text);
+        text.setColor(DIM);
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         if (minimized) {
@@ -251,7 +300,11 @@ public final class DashPanelView extends View {
         text.setTextSize(11 * u);
         text.setColor(DIM);
         text.setFakeBoldText(false);
-        canvas.drawText(clock.format(new Date()), 6 * u, 16 * u, text);
+        String time = clock.format(new Date());
+        canvas.drawText(time, 6 * u, 16 * u, text);
+        if (battery != null) {
+            drawBattery(canvas, 6 * u + text.measureText(time) + 7 * u, 16 * u, u, battery);
+        }
         if (rec) {
             text.setTextAlign(Paint.Align.RIGHT);
             text.setColor(recording);

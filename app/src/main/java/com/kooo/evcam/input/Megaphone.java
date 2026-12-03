@@ -1,10 +1,8 @@
 package com.kooo.evcam.input;
 
 import android.media.AudioDeviceInfo;
-import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRecord;
-import android.media.MediaRecorder;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -178,19 +176,14 @@ public final class Megaphone {
         if (devices.isEmpty()) {
             return R.string.megaphone_no_speaker;
         }
-        int inMin = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-        if (inMin <= 0) {
-            return R.string.megaphone_open;
-        }
-        AudioRecord record = null;
+        CabinMic cabin = null;
         SpeakerSet out = null;
-        java.util.List<android.media.audiofx.AudioEffect> effects = java.util.Collections.emptyList();
         try {
-            record = new AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT, Math.max(inMin, CHUNK_BYTES) * 2);
-            if (record.getState() != AudioRecord.STATE_INITIALIZED) {
+            cabin = CabinMic.open(RATE, CHUNK_BYTES, "Megaphone");
+            if (cabin == null) {
                 return R.string.megaphone_open;
             }
+            AudioRecord record = cabin.record;
             out = SpeakerSet.open(devices, RATE, CHUNK_BYTES);
             if (out.size() == 0) {
                 com.kooo.evcam.blackbox.BlackBox.note("Megaphone: no speaker took a track: " + out.describe());
@@ -200,7 +193,6 @@ public final class Megaphone {
                 com.kooo.evcam.blackbox.BlackBox.note("Megaphone: " + out.describe());
             }
             mic = record;
-            effects = cleanup(record.getAudioSessionId());
             MegaphoneVoice voice = new MegaphoneVoice(RATE);
             record.startRecording();
             byte[] buf = new byte[CHUNK_BYTES];
@@ -239,54 +231,13 @@ public final class Megaphone {
         } catch (IllegalArgumentException | IllegalStateException e) {
             return R.string.megaphone_open;
         } finally {
-            for (android.media.audiofx.AudioEffect effect : effects) {
-                try {
-                    effect.release();
-                } catch (RuntimeException ignored) {
-                    // already gone
-                }
-            }
             mic = null;
-            release(record);
+            if (cabin != null) {
+                cabin.release();
+            }
             if (out != null) {
                 out.release();
             }
-        }
-    }
-
-    /** The head unit's own echo canceller and noise suppressor on the mic, where it has them. */
-    private static java.util.List<android.media.audiofx.AudioEffect> cleanup(int session) {
-        java.util.List<android.media.audiofx.AudioEffect> out = new java.util.ArrayList<>();
-        try {
-            if (android.media.audiofx.AcousticEchoCanceler.isAvailable()) {
-                android.media.audiofx.AcousticEchoCanceler aec =
-                        android.media.audiofx.AcousticEchoCanceler.create(session);
-                if (aec != null) {
-                    aec.setEnabled(true);
-                    out.add(aec);
-                }
-            }
-            if (android.media.audiofx.NoiseSuppressor.isAvailable()) {
-                android.media.audiofx.NoiseSuppressor ns = android.media.audiofx.NoiseSuppressor.create(session);
-                if (ns != null) {
-                    ns.setEnabled(true);
-                    out.add(ns);
-                }
-            }
-        } catch (RuntimeException ignored) {
-            // optional: the cleanup in MegaphoneVoice runs either way
-        }
-        return out;
-    }
-
-    private static void release(AudioRecord record) {
-        if (record != null) {
-            try {
-                record.stop();
-            } catch (IllegalStateException ignored) {
-                // already stopped to unblock read
-            }
-            record.release();
         }
     }
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.10.2-beta] - 2026-12-03
+
+### Megaphone and announcements
+- **Less echo from the mic**: the megaphone and Record now ask for the car's voice-call mic first, which runs the head unit's own echo canceller, noise suppressor and de-reverb before 7xDash hears it, and keep its automatic gain off so the echo is not pumped back up between words. When that mic will not open they use the plain mic as before. Which one opened is in the black box and in Send logs. Re-record older phrases to get it.
+- **Play inside the car works again**: tapping Play on an announcement or a recording now asks the car for the media channel while it plays (as AirPlay does), so it is heard on the cabin speakers instead of playing silent. Music pauses for it and comes back after. Holding Play for the outside speaker is unchanged.
+
 ## [1.10.1-beta] - 2026-12-03
 
 ### Logs

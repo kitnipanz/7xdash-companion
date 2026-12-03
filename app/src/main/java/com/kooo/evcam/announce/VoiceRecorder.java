@@ -1,8 +1,6 @@
 package com.kooo.evcam.announce;
 
-import android.media.AudioFormat;
 import android.media.AudioRecord;
-import android.media.MediaRecorder;
 import android.os.Process;
 
 import java.io.File;
@@ -30,63 +28,25 @@ final class VoiceRecorder {
     private volatile boolean go;
     private volatile int frames;
     private Thread worker;
-    private java.util.List<android.media.audiofx.AudioEffect> effects = new java.util.ArrayList<>();
-
-    /** The head unit's own echo and noise cleanup on the mic, where it has them; none is fine. */
-    private static java.util.List<android.media.audiofx.AudioEffect> attachEffects(int session) {
-        java.util.List<android.media.audiofx.AudioEffect> out = new java.util.ArrayList<>();
-        try {
-            if (android.media.audiofx.AcousticEchoCanceler.isAvailable()) {
-                android.media.audiofx.AcousticEchoCanceler aec = android.media.audiofx.AcousticEchoCanceler.create(session);
-                if (aec != null) {
-                    aec.setEnabled(true);
-                    out.add(aec);
-                }
-            }
-            if (android.media.audiofx.NoiseSuppressor.isAvailable()) {
-                android.media.audiofx.NoiseSuppressor ns = android.media.audiofx.NoiseSuppressor.create(session);
-                if (ns != null) {
-                    ns.setEnabled(true);
-                    out.add(ns);
-                }
-            }
-        } catch (RuntimeException ignored) {
-            // effects are a bonus; the cleanup on save still runs
-        }
-        return out;
-    }
-
-    private void releaseEffects() {
-        for (android.media.audiofx.AudioEffect effect : effects) {
-            try {
-                effect.release();
-            } catch (RuntimeException ignored) {
-                // already gone
-            }
-        }
-        effects = new java.util.ArrayList<>();
-    }
 
     /** False when the mic would not open (permission, or another app holds it). */
     boolean start(Level level) {
-        int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-        if (min <= 0) {
-            return false;
-        }
-        AudioRecord record;
+        com.kooo.evcam.input.CabinMic cabin;
         try {
-            record = new AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT, Math.max(min, 4096) * 2);
-            if (record.getState() != AudioRecord.STATE_INITIALIZED) {
-                record.release();
-                return false;
-            }
-            effects = attachEffects(record.getAudioSessionId());
-            record.startRecording();
+            cabin = com.kooo.evcam.input.CabinMic.open(RATE, 4096, "Recording");
         } catch (RuntimeException e) {
-            releaseEffects();
             return false;
         }
+        if (cabin == null) {
+            return false;
+        }
+        try {
+            cabin.record.startRecording();
+        } catch (RuntimeException e) {
+            cabin.release();
+            return false;
+        }
+        AudioRecord record = cabin.record;
         go = true;
         frames = 0;
         worker = new Thread(() -> {
@@ -110,13 +70,7 @@ final class VoiceRecorder {
                 }
             } finally {
                 go = false;
-                try {
-                    record.stop();
-                } catch (IllegalStateException ignored) {
-                    // never started
-                }
-                record.release();
-                releaseEffects();
+                cabin.release();
             }
         }, "announce-record");
         worker.start();

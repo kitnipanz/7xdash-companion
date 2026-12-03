@@ -150,7 +150,7 @@ public final class Announcer {
         if (cabin) {
             BlackBox.note("Announcement (" + why + ", in the car): "
                     + (a.isSound() ? "sound " + a.sound : "\"" + a.text + "\""));
-            return playCabin(pcm, rate, mine);
+            return playCabin(context, pcm, rate, mine);
         }
         AppConfig config = new AppConfig(context);
         List<AudioDeviceInfo> devices = SpeakerSet.find(context.getSystemService(AudioManager.class),
@@ -193,8 +193,12 @@ public final class Announcer {
         return 0;
     }
 
-    /** Worker thread. One track on the default media output (the cabin speakers). */
-    private static int playCabin(short[] pcm, int rate, int mine) {
+    /**
+     * Worker thread. One track on the default media output (the cabin speakers). Holds media focus
+     * while it plays: without it the car keeps the media channel shut and the track plays silent
+     * (as AirPlay found). The outside speaker is its own bus and needs none.
+     */
+    private static int playCabin(Context context, short[] pcm, int rate, int mine) {
         int min = android.media.AudioTrack.getMinBufferSize(rate, android.media.AudioFormat.CHANNEL_OUT_MONO,
                 android.media.AudioFormat.ENCODING_PCM_16BIT);
         android.media.AudioTrack track;
@@ -219,6 +223,23 @@ public final class Announcer {
             track.release();
             return R.string.megaphone_route;
         }
+        AudioManager audio = context.getSystemService(AudioManager.class);
+        android.media.AudioFocusRequest focus = null;
+        if (audio != null) {
+            android.media.AudioFocusRequest request = new android.media.AudioFocusRequest.Builder(
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(track.getAudioAttributes())
+                    .setOnAudioFocusChangeListener(change -> { }, MAIN)
+                    .build();
+            int result = audio.requestAudioFocus(request);
+            String line = "in the car: media focus " + (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+                    ? "granted" : "refused (" + result + ")") + ", " + rate + " Hz, " + pcm.length * 1000L / rate + " ms";
+            com.kooo.evcam.RemoteLog.info("Announcer", line);
+            BlackBox.note("Announcement " + line);
+            if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                focus = request;
+            }
+        }
         playing = true;
         try {
             track.play();
@@ -242,6 +263,9 @@ public final class Announcer {
                 // never started
             }
             track.release();
+            if (focus != null) {
+                audio.abandonAudioFocusRequest(focus);
+            }
             playing = false;
         }
         return 0;

@@ -6,7 +6,6 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.os.Binder;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
@@ -88,8 +87,6 @@ public final class StargateCurtain {
 
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static Handler work;
-    /** Our client token for the service; kept alive for the life of the process. */
-    private static final Binder TOKEN = new Binder();
 
     // Hold (still pictures)
     private static boolean holding;
@@ -479,9 +476,11 @@ public final class StargateCurtain {
 
     /** Registers, gets the player, switches it on and runs the act. Returns the player. */
     private static IBinder setUp(Context app, IBinder main, Act act, String[] note) throws Exception {
+        // Exactly as MyZeekrCurtain does it: the service's own binder as the client token, then the
+        // player and the data interface both before the player is switched on
         try {
             call(main, MAIN, MAIN_REGISTER, "register", false, p -> {
-                p.writeStrongBinder(TOKEN);
+                p.writeStrongBinder(main);
                 p.writeString(app.getPackageName());
             });
         } catch (Exception e) {
@@ -489,12 +488,12 @@ public final class StargateCurtain {
             StargateLog.w("register: " + e);
         }
         IBinder player = getBinder(main, MAIN_PLAYER, "player");
+        IBinder data = getBinder(main, MAIN_DATA, "data");
         if (player == null) {
             throw new IllegalStateException("no player");
         }
         call(player, PLAYER, PLAYER_ENABLE, "enable", false, p -> p.writeInt(1));
         if (act != Act.NONE) {
-            IBinder data = getBinder(main, MAIN_DATA, "data");
             ShowInfo show = data == null ? null : firstShow(data);
             if (show != null) {
                 if (act == Act.START) {

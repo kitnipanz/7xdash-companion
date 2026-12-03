@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.10.5-beta] - 2026-12-03
+
+### Stargate light curtain
+- **Talks to the car's light show service exactly as MyZeekrCurtain does**: it signs in with the service's own handle instead of one of 7xDash's, and gets the player and the car's shows before switching the player on. These were the only two differences left; the curtain still did not light, even for a still picture.
+
 ## [1.10.4-beta] - 2026-12-03
 
 ### Megaphone and announcements

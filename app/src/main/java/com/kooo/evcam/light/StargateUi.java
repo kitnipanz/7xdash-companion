@@ -37,6 +37,23 @@ final class StargateUi {
         return b;
     }
 
+    /** A choice outside a toggle group (rows of them): the chosen one solid orange with white text. */
+    static MaterialButton choice(Context c, String label) {
+        MaterialButton b = new MaterialButton(c, null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        b.setId(View.generateViewId());
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setCheckable(true);
+        b.setMaxLines(2);
+        int[][] states = {{android.R.attr.state_checked}, {}};
+        b.setBackgroundTintList(new ColorStateList(states,
+                new int[]{c.getColor(R.color.energy), Color.TRANSPARENT}));
+        b.setTextColor(new ColorStateList(states,
+                new int[]{Color.WHITE, c.getColor(R.color.text_primary)}));
+        return b;
+    }
+
     /** A plain rail-style button. */
     static MaterialButton plain(Context c, String label) {
         MaterialButton b = new MaterialButton(new ContextThemeWrapper(c, R.style.ThemeOverlay_Cam_RailSmall),

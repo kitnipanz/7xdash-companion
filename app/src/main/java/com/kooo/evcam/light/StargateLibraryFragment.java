@@ -39,6 +39,18 @@ public class StargateLibraryFragment extends Fragment {
 
     private static final int COLUMNS = 3;
     private static final long TICK_MS = 100;
+    /** The byte orders in the car test, the likelier ones first. */
+    private static final StargateFrame.Layout[] LAYOUTS = {
+            StargateFrame.Layout.ROWS, StargateFrame.Layout.ROWS_ONE,
+            StargateFrame.Layout.COLOR, StargateFrame.Layout.ROW_BITS_PADDED,
+            StargateFrame.Layout.COLUMN_BITS, StargateFrame.Layout.COLUMN_BITS_MSB,
+            StargateFrame.Layout.ROW_BITS, StargateFrame.Layout.ROW_BITS_LSB,
+            StargateFrame.Layout.COLUMNS, StargateFrame.Layout.COLUMNS_ONE,
+            StargateFrame.Layout.RGB, StargateFrame.Layout.RGB565,
+            StargateFrame.Layout.PNG,
+    };
+    private static final int LAYOUTS_PER_ROW = 4;
+
     /** The car test's plain picture: words across the curtain. */
     private static final String HELLO = "HELLO 7X";
     private static final StargateFrame.Pattern[] TESTS = {
@@ -400,14 +412,37 @@ public class StargateLibraryFragment extends Fragment {
 
     private void buildTest() {
         Context c = requireContext();
-        MaterialButtonToggleGroup layouts = root.findViewById(R.id.sl_layout);
+        LinearLayout layouts = root.findViewById(R.id.sl_layout);
         StargateFrame.Layout chosenLayout = StargateCurtain.layout(c);
-        for (StargateFrame.Layout l : StargateFrame.Layout.values()) {
-            MaterialButton b = StargateUi.toggle(c, layouts, layoutLabel(l));
-            if (l == chosenLayout) {
-                layouts.check(b.getId());
+        java.util.List<MaterialButton> layoutButtons = new java.util.ArrayList<>();
+        LinearLayout layoutRow = null;
+        for (int i = 0; i < LAYOUTS.length; i++) {
+            StargateFrame.Layout l = LAYOUTS[i];
+            if (i % LAYOUTS_PER_ROW == 0) {
+                layoutRow = new LinearLayout(c);
+                layoutRow.setOrientation(LinearLayout.HORIZONTAL);
+                layouts.addView(layoutRow, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             }
-            b.setOnClickListener(v -> StargateCurtain.setLayout(requireContext(), l));
+            MaterialButton b = StargateUi.choice(c, layoutLabel(l));
+            b.setChecked(l == chosenLayout);
+            layoutButtons.add(b);
+            b.setOnClickListener(v -> {
+                // one of them is always chosen: a tap on the chosen one keeps it
+                for (MaterialButton other : layoutButtons) {
+                    other.setChecked(other == b);
+                }
+                StargateCurtain.setLayout(requireContext(), l);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, StargateUi.dp(c, 56), 1f);
+            lp.setMarginEnd(StargateUi.dp(c, 6));
+            layoutRow.addView(b, lp);
+        }
+        // the last row keeps the same button width as the others
+        for (int i = LAYOUTS.length; i % LAYOUTS_PER_ROW != 0; i++) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 1, 1f);
+            lp.setMarginEnd(StargateUi.dp(c, 6));
+            layoutRow.addView(new View(c), lp);
         }
         MaterialButtonToggleGroup acts = root.findViewById(R.id.sl_act);
         StargateCurtain.Act chosenAct = StargateCurtain.act(c);
@@ -449,6 +484,20 @@ public class StargateLibraryFragment extends Fragment {
                 return getString(R.string.stargate_studio_layout_color);
             case PNG:
                 return getString(R.string.stargate_studio_layout_png);
+            case ROWS_ONE:
+                return getString(R.string.stargate_studio_layout_rows_one);
+            case COLUMNS_ONE:
+                return getString(R.string.stargate_studio_layout_columns_one);
+            case ROW_BITS_LSB:
+                return getString(R.string.stargate_studio_layout_row_bits_lsb);
+            case ROW_BITS_PADDED:
+                return getString(R.string.stargate_studio_layout_row_bits_padded);
+            case COLUMN_BITS_MSB:
+                return getString(R.string.stargate_studio_layout_column_bits_msb);
+            case RGB:
+                return getString(R.string.stargate_studio_layout_rgb);
+            case RGB565:
+                return getString(R.string.stargate_studio_layout_rgb565);
             case ROWS:
             default:
                 return getString(R.string.stargate_studio_layout_rows);

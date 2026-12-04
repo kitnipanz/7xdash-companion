@@ -502,7 +502,7 @@
     <string name="stargate_studio_designs">ลาย</string>
     <string name="stargate_studio_designs_help">แตะลายเพื่อโหลดเข้าตัวอย่าง แล้วกดส่ง</string>
     <string name="stargate_studio_test">ทดสอบบนรถ</string>
-    <string name="stargate_studio_test_help">ยังไม่รู้ว่ารถอ่านจุดแบบไหน ส่ง จุดแรก คอลัมน์ซ้าย และ แถวบน กับแต่ละลำดับไบต์ ลำดับที่ไฟติดตรงตามนั้นคือแบบที่ถูก</string>
+    <string name="stargate_studio_test_help">ยังไม่รู้ว่ารถอ่านจุดแบบไหน เลือกลำดับไบต์แล้วส่ง HELLO 7X ถ้าถูกแบบ ม่านไฟจะแสดงตัวหนังสือ จากนั้นใช้ จุดแรก คอลัมน์ซ้าย และ แถวบน ตรวจว่าไฟติดตรงตามนั้น เว้นประมาณ 10 วินาทีระหว่างการส่งแต่ละครั้ง</string>
     <string name="stargate_studio_layout">ลำดับไบต์</string>
     <string name="stargate_studio_layout_rows">ทีละแถว (1840 B)</string>
     <string name="stargate_studio_layout_columns">ทีละคอลัมน์ (1840 B)</string>
@@ -510,6 +510,13 @@
     <string name="stargate_studio_layout_row_bits">บิตต่อแถว (230 B)</string>
     <string name="stargate_studio_layout_color">ภาพสี (7360 B)</string>
     <string name="stargate_studio_layout_png">ไฟล์ภาพ PNG</string>
+    <string name="stargate_studio_layout_rows_one">ทีละแถว 1 = ติด (1840 B)</string>
+    <string name="stargate_studio_layout_columns_one">ทีละคอลัมน์ 1 = ติด (1840 B)</string>
+    <string name="stargate_studio_layout_row_bits_lsb">บิตต่อแถว บิตต่ำก่อน (230 B)</string>
+    <string name="stargate_studio_layout_row_bits_padded">บิตต่อแถว แถวละเต็มไบต์ (232 B)</string>
+    <string name="stargate_studio_layout_column_bits_msb">บิตต่อคอลัมน์ บน = บิตสูง (230 B)</string>
+    <string name="stargate_studio_layout_rgb">RGB (5520 B)</string>
+    <string name="stargate_studio_layout_rgb565">RGB565 (3680 B)</string>
     <string name="stargate_studio_act">ก่อนส่งจุด</string>
     <string name="stargate_studio_act_preview">ดูตัวอย่างโชว์ของรถ</string>
     <string name="stargate_studio_act_start">เริ่มโชว์ของรถ</string>

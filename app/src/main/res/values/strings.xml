@@ -504,7 +504,7 @@ Then reopen this app.</string>
     <string name="stargate_studio_designs">Designs</string>
     <string name="stargate_studio_designs_help">Tap a design to load it into the preview, then Send.</string>
     <string name="stargate_studio_test">Car test</string>
-    <string name="stargate_studio_test_help">How the car reads the dots is not known yet. Send First dot, Left column and Top row with each byte order: the one that lights exactly that is right.</string>
+    <string name="stargate_studio_test_help">How the car reads the dots is not known yet. Pick a byte order and send HELLO 7X: with the right one the curtain shows the words. First dot, Left column and Top row then check it lights exactly that. Wait about 10 seconds between sends.</string>
     <string name="stargate_studio_layout">Byte order</string>
     <string name="stargate_studio_layout_rows">Rows (1840 B)</string>
     <string name="stargate_studio_layout_columns">Columns (1840 B)</string>
@@ -512,6 +512,13 @@ Then reopen this app.</string>
     <string name="stargate_studio_layout_row_bits">Row bits (230 B)</string>
     <string name="stargate_studio_layout_color">Colour (7360 B)</string>
     <string name="stargate_studio_layout_png">PNG picture</string>
+    <string name="stargate_studio_layout_rows_one">Rows, 1 = lit (1840 B)</string>
+    <string name="stargate_studio_layout_columns_one">Columns, 1 = lit (1840 B)</string>
+    <string name="stargate_studio_layout_row_bits_lsb">Row bits, low bit first (230 B)</string>
+    <string name="stargate_studio_layout_row_bits_padded">Row bits, whole-byte rows (232 B)</string>
+    <string name="stargate_studio_layout_column_bits_msb">Column bits, top = high bit (230 B)</string>
+    <string name="stargate_studio_layout_rgb">RGB (5520 B)</string>
+    <string name="stargate_studio_layout_rgb565">RGB565 (3680 B)</string>
     <string name="stargate_studio_act">Before the dots</string>
     <string name="stargate_studio_act_preview">Preview a car show</string>
     <string name="stargate_studio_act_start">Start a car show</string>

@@ -166,13 +166,13 @@
                     android:text="@string/stargate_studio_layout"
                     android:textAppearance="@style/TextAppearance.Cam.Body"
                     android:textColor="@color/text_primary" />
-                <com.google.android.material.button.MaterialButtonToggleGroup
+                <!-- Rows of choices, built in code: too many for one row -->
+                <LinearLayout
                     android:id="@+id/sl_layout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    app:selectionRequired="true"
-                    app:singleSelection="true" />
+                    android:orientation="vertical" />
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

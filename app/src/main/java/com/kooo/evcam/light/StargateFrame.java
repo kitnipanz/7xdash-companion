@@ -44,7 +44,22 @@ public final class StargateFrame {
          */
         COLOR,
         /** The dots as a PNG picture file (230 × 8, grey, white on black): about 100 bytes and up. */
-        PNG
+        PNG,
+        // Guesses added after the car's light show service kept stopping on ROWS
+        /** {@link #ROWS} with 1 for a lit dot instead of 255 (a byte of 255 is −1 to Java): 1840 bytes. */
+        ROWS_ONE,
+        /** {@link #COLUMNS} with 1 for a lit dot instead of 255: 1840 bytes. */
+        COLUMNS_ONE,
+        /** One bit per dot, row after row, low bit first: 230 bytes. */
+        ROW_BITS_LSB,
+        /** One bit per dot, high bit first, each row starting on a new byte (29 bytes a row): 232 bytes. */
+        ROW_BITS_PADDED,
+        /** One byte per column, bit 7 = top dot: 230 bytes. */
+        COLUMN_BITS_MSB,
+        /** A colour picture with 3 bytes per dot (red, green, blue), a row at a time: 5520 bytes. */
+        RGB,
+        /** A colour picture with 2 bytes per dot (RGB565), a row at a time: 3680 bytes. */
+        RGB565
     }
 
     private final boolean[] dots = new boolean[WIDTH * HEIGHT];
@@ -129,6 +144,76 @@ public final class StargateFrame {
             }
             case PNG:
                 return png();
+            case ROWS_ONE: {
+                byte[] out = new byte[WIDTH * HEIGHT];
+                for (int i = 0; i < dots.length; i++) {
+                    out[i] = dots[i] ? (byte) 1 : 0;
+                }
+                return out;
+            }
+            case COLUMNS_ONE: {
+                byte[] out = new byte[WIDTH * HEIGHT];
+                for (int x = 0; x < WIDTH; x++) {
+                    for (int y = 0; y < HEIGHT; y++) {
+                        out[x * HEIGHT + y] = get(x, y) ? (byte) 1 : 0;
+                    }
+                }
+                return out;
+            }
+            case ROW_BITS_LSB: {
+                byte[] out = new byte[(WIDTH * HEIGHT + 7) / 8];
+                for (int i = 0; i < dots.length; i++) {
+                    if (dots[i]) {
+                        out[i >> 3] |= (byte) (1 << (i & 7));
+                    }
+                }
+                return out;
+            }
+            case ROW_BITS_PADDED: {
+                int stride = (WIDTH + 7) / 8;
+                byte[] out = new byte[stride * HEIGHT];
+                for (int y = 0; y < HEIGHT; y++) {
+                    for (int x = 0; x < WIDTH; x++) {
+                        if (get(x, y)) {
+                            out[y * stride + (x >> 3)] |= (byte) (0x80 >> (x & 7));
+                        }
+                    }
+                }
+                return out;
+            }
+            case COLUMN_BITS_MSB: {
+                byte[] out = new byte[WIDTH];
+                for (int x = 0; x < WIDTH; x++) {
+                    int b = 0;
+                    for (int y = 0; y < HEIGHT; y++) {
+                        if (get(x, y)) {
+                            b |= 0x80 >> y;
+                        }
+                    }
+                    out[x] = (byte) b;
+                }
+                return out;
+            }
+            case RGB: {
+                byte[] out = new byte[WIDTH * HEIGHT * 3];
+                for (int i = 0; i < dots.length; i++) {
+                    byte v = dots[i] ? (byte) 0xFF : 0;
+                    out[i * 3] = v;
+                    out[i * 3 + 1] = v;
+                    out[i * 3 + 2] = v;
+                }
+                return out;
+            }
+            case RGB565: {
+                // white is FFFF and black 0000 whichever byte comes first
+                byte[] out = new byte[WIDTH * HEIGHT * 2];
+                for (int i = 0; i < dots.length; i++) {
+                    byte v = dots[i] ? (byte) 0xFF : 0;
+                    out[i * 2] = v;
+                    out[i * 2 + 1] = v;
+                }
+                return out;
+            }
             case ROWS:
             default: {
                 byte[] out = new byte[WIDTH * HEIGHT];

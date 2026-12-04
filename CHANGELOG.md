@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.10.9-beta] - 2026-12-04
+
+### Stargate light curtain
+- **Seven more formats to try in the car test**, 13 in all, the likelier ones first: Rows and Columns with 1 for a lit dot instead of 255; Row bits low bit first; Row bits with each row on whole bytes (232 B); Column bits with the top dot as the high bit; RGB (5520 B); RGB565 (3680 B). They are guesses at what the car's light show service reads. The choices now sit four to a row.
+- The car test's help says how to use it: pick a byte order, send HELLO 7X, wait about 10 seconds, try the next.
+
 ## [1.10.8-beta] - 2026-12-04
 
 ### Stargate light curtain

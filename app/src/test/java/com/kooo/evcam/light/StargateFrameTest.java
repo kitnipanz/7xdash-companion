@@ -23,6 +23,56 @@ public class StargateFrameTest {
         assertEquals(230, f.encode(StargateFrame.Layout.COLUMN_BITS).length);
         assertEquals(230, f.encode(StargateFrame.Layout.ROW_BITS).length);
         assertEquals(7360, f.encode(StargateFrame.Layout.COLOR).length);
+        assertEquals(1840, f.encode(StargateFrame.Layout.ROWS_ONE).length);
+        assertEquals(1840, f.encode(StargateFrame.Layout.COLUMNS_ONE).length);
+        assertEquals(230, f.encode(StargateFrame.Layout.ROW_BITS_LSB).length);
+        assertEquals(232, f.encode(StargateFrame.Layout.ROW_BITS_PADDED).length);
+        assertEquals(230, f.encode(StargateFrame.Layout.COLUMN_BITS_MSB).length);
+        assertEquals(5520, f.encode(StargateFrame.Layout.RGB).length);
+        assertEquals(3680, f.encode(StargateFrame.Layout.RGB565).length);
+    }
+
+    @Test
+    public void everyLayoutHasTheSameDotsLit() {
+        // sample(): (0, 0), (5, 3) and (229, 7) are lit, nothing else
+        StargateFrame f = sample();
+        byte[] one = f.encode(StargateFrame.Layout.ROWS_ONE);
+        assertEquals(1, one[0]);
+        assertEquals(1, one[3 * 230 + 5]);
+        assertEquals(1, one[1839]);
+        assertEquals(3, sum(one));
+        byte[] colOne = f.encode(StargateFrame.Layout.COLUMNS_ONE);
+        assertEquals(1, colOne[0]);
+        assertEquals(1, colOne[5 * 8 + 3]);
+        assertEquals(1, colOne[229 * 8 + 7]);
+        assertEquals(3, sum(colOne));
+        byte[] lsb = f.encode(StargateFrame.Layout.ROW_BITS_LSB);
+        assertEquals(1, lsb[0]);                      // dot 0: bit 0 of byte 0
+        assertEquals((byte) 0x80, lsb[229]);          // dot 1839: bit 7 of byte 229
+        byte[] padded = f.encode(StargateFrame.Layout.ROW_BITS_PADDED);
+        assertEquals((byte) 0x80, padded[0]);         // (0, 0): high bit of row 0
+        assertEquals((byte) 0x04, padded[3 * 29]);    // (5, 3): bit 5 from the left of row 3
+        assertEquals((byte) 0x04, padded[7 * 29 + 28]); // (229, 7): 229 = 28 * 8 + 5
+        byte[] msb = f.encode(StargateFrame.Layout.COLUMN_BITS_MSB);
+        assertEquals((byte) 0x80, msb[0]);            // top dot of column 0
+        assertEquals((byte) 0x10, msb[5]);            // row 3 of column 5
+        assertEquals((byte) 0x01, msb[229]);          // bottom dot of the last column
+        byte[] rgb = f.encode(StargateFrame.Layout.RGB);
+        assertEquals((byte) 0xFF, rgb[2]);
+        assertEquals(0, rgb[3]);
+        assertEquals((byte) 0xFF, rgb[5519]);
+        byte[] r565 = f.encode(StargateFrame.Layout.RGB565);
+        assertEquals((byte) 0xFF, r565[1]);
+        assertEquals(0, r565[2]);
+        assertEquals((byte) 0xFF, r565[3679]);
+    }
+
+    private static int sum(byte[] bytes) {
+        int n = 0;
+        for (byte b : bytes) {
+            n += b;
+        }
+        return n;
     }
 
     @Test

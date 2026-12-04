@@ -609,6 +609,11 @@
             android:summary="@string/gauges_pick_summary" />
 
         <SwitchPreferenceCompat
+            android:key="pref_battery_pill"
+            android:title="@string/battery_pill_title"
+            android:summary="@string/battery_pill_summary" />
+
+        <SwitchPreferenceCompat
             android:key="pref_macro_pad"
             android:title="@string/macro_pad_title"
             android:summary="@string/set_macro_pad_summary" />

@@ -38,6 +38,7 @@ public class TapToSpeakFragment extends Fragment implements SpeakCapture.Listene
     private TextView volumeValue;
     private SeekBar volume;
     private LinearLayout speakers;
+    private LinearLayout boostRow;
     private TextView outsideToggle;
     private TextView outsideVolumeValue;
     private SeekBar outsideVolume;
@@ -57,6 +58,7 @@ public class TapToSpeakFragment extends Fragment implements SpeakCapture.Listene
         volumeValue = root.findViewById(R.id.tap_speak_volume_value);
         volume = root.findViewById(R.id.tap_speak_volume);
         speakers = root.findViewById(R.id.tap_speak_speakers);
+        boostRow = root.findViewById(R.id.tap_speak_boost);
         root.findViewById(R.id.tap_speak_button_set).setOnClickListener(v -> arm());
         holdRow.setOnClickListener(v -> chooseMode(false));
         onceRow.setOnClickListener(v -> chooseMode(true));
@@ -105,6 +107,7 @@ public class TapToSpeakFragment extends Fragment implements SpeakCapture.Listene
             }
         });
         buildSeconds();
+        buildBoost();
         paint();
         return root;
     }
@@ -166,9 +169,40 @@ public class TapToSpeakFragment extends Fragment implements SpeakCapture.Listene
         }
     }
 
+    /** Normal / High / Max: the Mic boost on top of the automatic level. */
+    private void buildBoost() {
+        boostRow.removeAllViews();
+        int[] labels = {R.string.tap_speak_boost_normal, R.string.tap_speak_boost_high, R.string.tap_speak_boost_max};
+        for (int i = 0; i < SpeakPlan.BOOSTS.length; i++) {
+            int boost = SpeakPlan.BOOSTS[i];
+            TextView chip = new TextView(requireContext());
+            chip.setText(labels[i]);
+            chip.setTextAppearance(R.style.TextAppearance_Cam_Body);
+            chip.setBackgroundResource(R.drawable.bg_pref_row);
+            int pad = dp(14);
+            chip.setPadding(pad, pad, pad, pad);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            params.setMarginEnd(dp(8));
+            chip.setLayoutParams(params);
+            chip.setOnClickListener(v -> {
+                config.setSpeakBoost(boost);
+                paint();
+            });
+            chip.setTag(boost);
+            boostRow.addView(chip);
+        }
+    }
+
     private void paint() {
         if (!isAdded()) {
             return;
+        }
+        int boost = config.getSpeakBoost();
+        for (int i = 0; i < boostRow.getChildCount(); i++) {
+            View child = boostRow.getChildAt(i);
+            boolean on = child.getTag() instanceof Integer && (Integer) child.getTag() == boost;
+            ((TextView) child).setTextColor(getColor(on ? R.color.energy : R.color.pref_title));
         }
         buttonValue.setText(listening
                 ? getString(R.string.tap_speak_button_wait)

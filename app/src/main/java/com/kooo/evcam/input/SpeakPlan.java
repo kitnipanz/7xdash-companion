@@ -32,6 +32,13 @@ public final class SpeakPlan {
         return Megaphone.GAIN * volume(volumePercent) / DEFAULT_VOLUME;
     }
 
+    /** Mic boost on top of the automatic level: 1 normal, 2 high, 3 max. */
+    public static final int[] BOOSTS = {1, 2, 3};
+
+    public static int boost(int saved) {
+        return saved >= 1 && saved <= 3 ? saved : 1;
+    }
+
     public static int seconds(int saved) {
         for (int allowed : ONCE_SECONDS) {
             if (saved == allowed) {

@@ -2715,6 +2715,38 @@ public class AppConfig {
         prefs.edit().putString(KEY_AUTOMATION_RULES, json).apply();
     }
 
+    private static final String KEY_BATTERY_PILL = "battery_pill";
+    private static final String KEY_BATTERY_PILL_BOUNDS = "battery_pill_bounds";
+
+    /** Battery only, a small floating pill (overlay.BatteryPill). Off by default. */
+    public boolean isBatteryPillEnabled() {
+        return prefs.getBoolean(KEY_BATTERY_PILL, false);
+    }
+
+    public void setBatteryPillEnabled(boolean on) {
+        prefs.edit().putBoolean(KEY_BATTERY_PILL, on).apply();
+    }
+
+    /** x, y, width, height in pixels; width 0 = never moved. */
+    public int[] getBatteryPillBounds() {
+        int[] out = new int[4];
+        String[] parts = prefs.getString(KEY_BATTERY_PILL_BOUNDS, "").split(",");
+        if (parts.length == 4) {
+            try {
+                for (int i = 0; i < 4; i++) {
+                    out[i] = Integer.parseInt(parts[i].trim());
+                }
+            } catch (NumberFormatException e) {
+                return new int[4];
+            }
+        }
+        return out;
+    }
+
+    public void setBatteryPillBounds(int x, int y, int width, int height) {
+        prefs.edit().putString(KEY_BATTERY_PILL_BOUNDS, x + "," + y + "," + width + "," + height).apply();
+    }
+
     private static final String KEY_MACRO_PAD = "macro_pad";
     private static final String KEY_MACRO_PAD_SLOTS = "macro_pad_slots";
     private static final String KEY_MACRO_PAD_BOUNDS = "macro_pad_bounds";
@@ -2811,6 +2843,7 @@ public class AppConfig {
     private static final String KEY_SPEAK_SECONDS = "speak_seconds";
     private static final String KEY_SPEAK_VOLUME = "speak_volume";
     private static final String KEY_SPEAK_SPEAKER = "speak_speaker";
+    private static final String KEY_SPEAK_BOOST = "speak_boost";
 
     /** {@code hold} or {@code once}. Missing value is press-and-hold. */
     public String getSpeakMode() {
@@ -2839,6 +2872,15 @@ public class AppConfig {
 
     public void setSpeakVolume(int volume) {
         prefs.edit().putInt(KEY_SPEAK_VOLUME, com.kooo.evcam.input.SpeakPlan.volume(volume)).apply();
+    }
+
+    /** Mic boost for the megaphone: 1 normal, 2 high, 3 max. */
+    public int getSpeakBoost() {
+        return com.kooo.evcam.input.SpeakPlan.boost(prefs.getInt(KEY_SPEAK_BOOST, 1));
+    }
+
+    public void setSpeakBoost(int boost) {
+        prefs.edit().putInt(KEY_SPEAK_BOOST, com.kooo.evcam.input.SpeakPlan.boost(boost)).apply();
     }
 
     /**

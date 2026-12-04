@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.10.7-beta] - 2026-12-04
+
+### Megaphone
+- **Louder, by itself**: the megaphone now raises a quiet voice towards a steady loud level, up to 4 times more than before, whichever mic the car gives (on the 7X it peaks at a few percent of full scale). It only learns while you speak, so the echo between words is not raised. The volume slider still turns it down.
+- **Mic boost** (Settings → Megaphone, under the volume): Normal, High or Max, louder still on top. Turn it back down if it echoes or howls.
+
+### Battery
+- **Battery on its own** (Settings → Floating windows → Battery, off by default): a small pill over any app with the car's battery percent and the same green, yellow and red battery as on the Dash panel. Drag to move, pinch to resize, push to a side to tuck it away; tap to open 7xDash. While the whole Dash panel is up the pill steps aside, since the panel shows the battery after its clock; it comes back when the panel is minimized or closed.
+- **Minimized Dash panel**: the small pill now shows the battery under the speed too.
+
+### Stargate light curtain
+- **Watches the car's light show service after each send**: for 5 seconds after a still picture, or from an animation's first frame, 7xDash notes whether the service stops and how many milliseconds after the send. It has stopped about a second into every animation on the car; for a still 7xDash let go at once and never saw it. A stop is shown on screen and written to the Stargate log and Send logs.
+- **The car's own crash lines**: when the service stops, 7xDash reads the head unit's recent log lines about the light show service and crashes into the Stargate log and Send logs, so the reason can be seen. On a head unit that does not let apps read its log, the log says so.
+
 ## [1.10.6-beta] - 2026-12-04
 
 ### Dash panel
@@ -8,7 +22,7 @@
 ## [1.10.5-beta] - 2026-12-03
 
 ### Stargate light curtain
-- **Talks to the car's light show service exactly as MyZeekrCurtain does**: it signs in with the service's own handle instead of one of 7xDash's, and gets the player and the car's shows before switching the player on. These were the only two differences left; the curtain still did not light, even for a still picture.
+- **A different way of signing in to the car's light show service**: it signs in with the service's own handle instead of one of 7xDash's, and gets the player and the car's shows before switching the player on. The curtain still did not light, even for a still picture.
 
 ## [1.10.4-beta] - 2026-12-03
 

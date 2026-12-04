@@ -96,6 +96,8 @@ public final class DashPanelView extends View {
     private boolean blinkOn = true;
     /** The car's battery now, 0–100, or null while it has not said. */
     private Float battery;
+    /** Battery switched on (Settings → Floating windows): the battery shows, "--" until the car says. */
+    private boolean batteryAlways;
     /** Battery at arrival line (beta), or null. */
     private String arrival;
     private int arrivalColor = TEXT;
@@ -173,8 +175,19 @@ public final class DashPanelView extends View {
 
     /** The car's battery now (0–100), shown after the clock; null hides it. */
     public void battery(Float percent) {
+        battery(percent, false);
+    }
+
+    /**
+     * Same, and with {@code always} (the Battery pill is switched on and steps aside for the panel)
+     * the battery shows even before the car reports it, as "--".
+     */
+    public void battery(Float percent, boolean always) {
         Float next = percent == null ? null : Math.max(0f, Math.min(100f, percent));
-        if (next == null ? battery != null : battery == null || Math.round(next) != Math.round(battery)) {
+        boolean changed = always != batteryAlways
+                || (next == null ? battery != null : battery == null || Math.round(next) != Math.round(battery));
+        if (changed) {
+            batteryAlways = always;
             battery = next;
             invalidate();
         }
@@ -252,7 +265,8 @@ public final class DashPanelView extends View {
      * A small battery, filled to {@code percent}, and the percent after it, on the clock's baseline
      * {@code base}, starting at {@code left}. Green from 50%, yellow from 21%, red at 20% and under.
      */
-    private void drawBattery(Canvas canvas, float left, float base, float u, float percent) {
+    private void drawBattery(Canvas canvas, float left, float base, float u, Float value) {
+        float percent = value == null ? 0f : value;
         int color = percent >= 50f ? BATTERY_OK : percent > 20f ? BATTERY_MID : BATTERY_LOW;
         // As tall as the digits and centred on them (not on the line's full height, which sat it high)
         text.getTextBounds("0", 0, 1, digit);
@@ -269,15 +283,17 @@ public final class DashPanelView extends View {
         fill.setStyle(Paint.Style.FILL);
         rect.set(left + bw, top + h * 0.3f, left + bw + 1.5f * u, top + h * 0.7f);
         canvas.drawRect(rect, fill);
-        float inner = bw - 2 * stroke;
-        fill.setColor(color);
-        // never thinner than a sliver, so a low battery still shows its red
-        float filled = percent <= 0f ? 0f : Math.max(0.15f, percent / 100f);
-        rect.set(left + stroke, top + stroke, left + stroke + inner * filled, top + h - stroke);
-        canvas.drawRect(rect, fill);
+        if (value != null) {
+            float inner = bw - 2 * stroke;
+            fill.setColor(color);
+            // never thinner than a sliver, so a low battery still shows its red
+            float filled = percent <= 0f ? 0f : Math.max(0.15f, percent / 100f);
+            rect.set(left + stroke, top + stroke, left + stroke + inner * filled, top + h - stroke);
+            canvas.drawRect(rect, fill);
+        }
         text.setTextAlign(Paint.Align.LEFT);
-        text.setColor(TEXT);
-        canvas.drawText(Math.round(percent) + "%", left + bw + 4 * u, base, text);
+        text.setColor(value == null ? DIM : TEXT);
+        canvas.drawText(value == null ? "--" : Math.round(percent) + "%", left + bw + 4 * u, base, text);
         text.setColor(DIM);
     }
 
@@ -302,7 +318,7 @@ public final class DashPanelView extends View {
         text.setFakeBoldText(false);
         String time = clock.format(new Date());
         canvas.drawText(time, 6 * u, 16 * u, text);
-        if (battery != null) {
+        if (battery != null || batteryAlways) {
             drawBattery(canvas, 6 * u + text.measureText(time) + 7 * u, 16 * u, u, battery);
         }
         if (rec) {
@@ -414,25 +430,39 @@ public final class DashPanelView extends View {
         boolean hazard = s != null && Boolean.TRUE.equals(s.hazard);
         boolean left = hazard || (turn != null && (turn & VehicleState.TURN_LEFT) != 0);
         boolean right = hazard || (turn != null && (turn & VehicleState.TURN_RIGHT) != 0);
-        drawArrow(canvas, w * 0.13f, 50 * u, 20 * u, true, left && blinkOn);
-        drawArrow(canvas, w * 0.78f, 50 * u, 20 * u, false, right && blinkOn);
+        // With the battery known, everything moves up a little for a small battery line under the speed
+        Float bat = battery;
+        boolean showBat = bat != null || batteryAlways;
+        float lift = showBat ? 9 * u : 0f;
+        drawArrow(canvas, w * 0.13f, 50 * u - lift, 20 * u, true, left && blinkOn);
+        drawArrow(canvas, w * 0.78f, 50 * u - lift, 20 * u, false, right && blinkOn);
 
         Float speed = s == null ? null : s.speedKmh;
         String speedText = speed == null ? "--" : String.valueOf(Math.round(Math.max(0f, speed)));
         text.setTextAlign(Paint.Align.CENTER);
         text.setColor(TEXT);
         text.setFakeBoldText(true);
-        text.setTextSize(56 * u);
-        canvas.drawText(speedText, w * 0.43f, 70 * u, text);
+        text.setTextSize(showBat ? 48 * u : 56 * u);
+        canvas.drawText(speedText, w * 0.43f, 70 * u - lift, text);
 
         String gear = s == null || s.gear == null ? "" : s.gear;
         if (!gear.isEmpty()) {
             text.setTextSize(36 * u);
             text.setColor(energy);
             text.setTextAlign(Paint.Align.LEFT);
-            canvas.drawText(gear, w * 0.62f, 64 * u, text);
+            canvas.drawText(gear, w * 0.62f, 64 * u - lift, text);
         }
         text.setFakeBoldText(false);
+
+        if (showBat) {
+            text.setTextSize(18 * u);
+            // centred under the speed: measure the icon (twice the digit height) and the percent
+            text.getTextBounds("0", 0, 1, digit);
+            String pct = bat == null ? "--" : Math.round(bat) + "%";
+            float iconW = digit.height() * 2f + 1.5f * u;
+            float total = iconW + 4 * u + text.measureText(pct);
+            drawBattery(canvas, w * 0.43f - total / 2f, 90 * u, u, bat);
+        }
 
         if (rec) {
             fill.setColor(recording);

@@ -1043,6 +1043,8 @@ public class SettingsPreferenceFragment extends PreferenceFragmentCompat {
         });
         bindOverlaySwitch("pref_macro_pad", appConfig.isMacroPadEnabled(),
                 OverlayCoordinator::setMacroPadEnabled, null);
+        bindOverlaySwitch("pref_battery_pill", appConfig.isBatteryPillEnabled(),
+                OverlayCoordinator::setBatteryPillEnabled, null);
 
         onClick("pref_app_window", pref -> {
             if (getContext() != null) {

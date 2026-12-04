@@ -100,8 +100,31 @@
             android:id="@+id/tap_speak_volume"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
+            android:layout_marginBottom="12dp"
             android:max="100" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/tap_speak_boost"
+            android:textAppearance="@style/TextAppearance.Cam.Micro"
+            android:textColor="@color/pref_summary" />
+
+        <LinearLayout
+            android:id="@+id/tap_speak_boost"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="16dp"
+            android:text="@string/tap_speak_boost_hint"
+            android:textAppearance="@style/TextAppearance.Cam.Micro"
+            android:textColor="@color/pref_summary" />
 
         <TextView
             android:layout_width="match_parent"

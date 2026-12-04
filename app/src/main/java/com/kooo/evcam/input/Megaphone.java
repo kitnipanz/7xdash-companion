@@ -114,8 +114,9 @@ public final class Megaphone {
             com.kooo.evcam.AppConfig config = new com.kooo.evcam.AppConfig(app);
             java.util.List<String> speakers = config.getSpeakSpeakers();
             int gain = SpeakPlan.gain(config.getSpeakVolume());
+            int boost = SpeakPlan.boost(config.getSpeakBoost());
             worker = new Thread(() -> {
-                int failure = run(app, level, speakers, gain);
+                int failure = run(app, level, speakers, gain, boost);
                 synchronized (lock) {
                     go = false;
                     worker = null;
@@ -167,7 +168,8 @@ public final class Megaphone {
         return go;
     }
 
-    private int run(android.content.Context context, Level level, java.util.List<String> speakers, int gain) {
+    private int run(android.content.Context context, Level level, java.util.List<String> speakers, int gain,
+                    int boost) {
         AudioManager manager = context.getSystemService(AudioManager.class);
         if (manager == null) {
             return R.string.megaphone_no_speaker;
@@ -193,7 +195,7 @@ public final class Megaphone {
                 com.kooo.evcam.blackbox.BlackBox.note("Megaphone: " + out.describe());
             }
             mic = record;
-            MegaphoneVoice voice = new MegaphoneVoice(RATE);
+            MegaphoneVoice voice = new MegaphoneVoice(RATE, boost);
             byte[] buf = new byte[CHUNK_BYTES];
             long deadline = SystemClock.elapsedRealtime() + MAX_MS;
             long lastLevel = 0L;

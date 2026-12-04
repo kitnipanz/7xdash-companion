@@ -136,6 +136,12 @@ public class DashPanelService extends Service implements Telemetry.Listener {
         }
     };
 
+    /** The whole panel is up (not closed, not the minimized pill); it shows the battery itself. Main thread. */
+    static boolean isExpanded() {
+        DashPanelService svc = instance;
+        return svc != null && svc.view != null && svc.view.getParent() != null && !svc.minimized;
+    }
+
     public static void show(Context context) {
         start(context, ACTION_SHOW);
     }
@@ -584,7 +590,8 @@ public class DashPanelService extends Service implements Telemetry.Listener {
                 0xFFFFFFFF, androidx.core.content.ContextCompat.getColor(this, com.kooo.evcam.R.color.energy),
                 androidx.core.content.ContextCompat.getColor(this, com.kooo.evcam.R.color.recording)));
         view.controls(config.isDimOverlayEnabled(), quitArmed);
-        view.battery(Telemetry.get().readings().number(com.kooo.evcam.telemetry.Signal.BATTERY));
+        view.battery(Telemetry.get().readings().number(com.kooo.evcam.telemetry.Signal.BATTERY),
+                config.isBatteryPillEnabled());
         view.show(Telemetry.get().latest(),
                 RecordingCoordinator.get(this).isRecordingOrResuming(), blink);
         if (gaugeView != null) {

@@ -287,6 +287,7 @@ public final class StargateCurtain {
         bindOnce(app, (main, finish) -> {
             IBinder player = setUp(app, main, act, new String[1]);
             push(player, bytes, false);
+            watchDeath(app, main, "the still was sent");
             return "Painted" + suffix(app, bytes.length);
         }, result);
     }
@@ -397,6 +398,7 @@ public final class StargateCurtain {
                     try {
                         IBinder player = setUp(app, main, act, new String[1]);
                         push(player, frames.get(0), false);
+                        watchDeath(app, main, "the first frame was sent");
                         report.accept(true, "Playing " + frames.size() + " frames, " + frameMs + " ms each"
                                 + suffix(app, frames.get(0).length));
                         tick(app, gen, main, player, frames, 1, frameMs, act, SystemClock.uptimeMillis());
@@ -472,11 +474,96 @@ public final class StargateCurtain {
         }
     }
 
+    // ================================================================= service deaths
+
+    /** How long after a send the service is watched for dying. */
+    static final long WATCH_MS = 5_000;
+    /** How long after a death the car's log is read, so the crash report has been written. */
+    private static final long CRASH_LOG_DELAY_MS = 1_500;
+
+    /**
+     * Logs whether the light show service dies within {@link #WATCH_MS} of {@code what}, and when.
+     * The car's service has died about a second into every animation; for a still the app lets go
+     * at once and would never see it. A death also pulls the car's own crash lines from the log.
+     */
+    static void watchDeath(Context app, IBinder main, String what) {
+        long t0 = SystemClock.uptimeMillis();
+        boolean[] dead = {false};
+        IBinder.DeathRecipient recipient = () -> {
+            dead[0] = true;
+            long ms = SystemClock.uptimeMillis() - t0;
+            StargateLog.w("light show service DIED " + ms + " ms after " + what);
+            alert(app, "The car's light show service stopped " + ms + " ms after " + what);
+            work().postDelayed(() -> crashLines(app, t0), CRASH_LOG_DELAY_MS);
+        };
+        try {
+            main.linkToDeath(recipient, 0);
+        } catch (Exception e) {
+            StargateLog.w("light show service already gone when " + what + " (" + e + ")");
+            work().postDelayed(() -> crashLines(app, t0), CRASH_LOG_DELAY_MS);
+            return;
+        }
+        work().postDelayed(() -> {
+            if (dead[0]) {
+                return;
+            }
+            try {
+                main.unlinkToDeath(recipient, 0);
+            } catch (Exception ignored) {
+                // gone meanwhile: the recipient logged it
+            }
+            StargateLog.i("light show service still alive " + WATCH_MS / 1000 + " s after " + what);
+        }, WATCH_MS);
+    }
+
+    /**
+     * The car's log lines about the light show service and crashes since {@code sinceUptime}
+     * (a few seconds before), into the Stargate log and Send logs. Needs the log permission the
+     * Stargate lab uses; without it only 7xDash's own lines are visible, and that is said.
+     */
+    private static void crashLines(Context app, long sinceUptime) {
+        java.util.regex.Pattern keep = java.util.regex.Pattern.compile(
+                "(?i)lightshow|light_show|AndroidRuntime|FATAL|DEBUG\\s*:|tombstone|crash|ANR in|Process .* has died|died");
+        List<String> lines = new ArrayList<>();
+        int seen = 0;
+        java.lang.Process p = null;
+        try {
+            p = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-v", "threadtime", "-t", "800"});
+            try (java.io.BufferedReader in = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(p.getInputStream()))) {
+                String line;
+                while ((line = in.readLine()) != null) {
+                    seen++;
+                    if (keep.matcher(line).find() && !line.contains("StargateCurtain") && !line.contains("RemoteLog")) {
+                        lines.add(line);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            StargateLog.w("car log not readable: " + e);
+            return;
+        } finally {
+            if (p != null) {
+                p.destroy();
+            }
+        }
+        if (lines.isEmpty()) {
+            StargateLog.w("car log: no crash lines among the last " + seen
+                    + " lines (the log permission may not be given on this car)");
+            return;
+        }
+        int from = Math.max(0, lines.size() - 60);
+        StargateLog.w("car log: " + (lines.size() - from) + " crash lines follow");
+        for (String l : lines.subList(from, lines.size())) {
+            StargateLog.w("car log | " + l);
+        }
+    }
+
     // ================================================================= calls
 
     /** Registers, gets the player, switches it on and runs the act. Returns the player. */
     private static IBinder setUp(Context app, IBinder main, Act act, String[] note) throws Exception {
-        // Exactly as MyZeekrCurtain does it: the service's own binder as the client token, then the
+        // The service's own binder as the client token, then the
         // player and the data interface both before the player is switched on
         try {
             call(main, MAIN, MAIN_REGISTER, "register", false, p -> {

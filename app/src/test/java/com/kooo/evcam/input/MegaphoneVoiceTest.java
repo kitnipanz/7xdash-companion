@@ -48,10 +48,35 @@ public class MegaphoneVoiceTest {
         MegaphoneVoice v = new MegaphoneVoice(RATE);
         run(v, 1000, 20, 1, 20);
         run(v, 1000, 600, 0.5, 20);
-        // the leaked echo: same pitch, much quieter, but above the room
-        double open = 20 * 20 / Math.sqrt(2);
+        // the leaked echo: same pitch, much quieter, but above the room. The automatic level raised
+        // the voice (12000 after the fixed gain) towards TARGET and keeps that factor between words;
+        // the gate still has to turn the echo down to well under that
+        double auto = Math.min(MegaphoneVoice.MAX_AUTO, MegaphoneVoice.TARGET / (600.0 * 20));
+        double open = 20 * 20 / Math.sqrt(2) * auto;
         double echo = run(v, 1000, 20, 0.6, 20);
         assertTrue("echo " + echo + " vs ungated " + open, echo < open * 0.15);
+    }
+
+    @Test
+    public void quietVoiceIsRaised() {
+        MegaphoneVoice v = new MegaphoneVoice(RATE);
+        run(v, 1000, 5, 1, 20); // quiet room first, so the gate learns it
+        // a quiet mic: 100 * 20 = 2000 peak after the fixed gain; the automatic level lifts it
+        run(v, 1000, 100, 1.5, 20);
+        double out = run(v, 1000, 100, 0.5, 20);
+        double fixed = 100 * 20 / Math.sqrt(2);
+        assertTrue("raised " + out + " vs fixed gain " + fixed, out > fixed * 3);
+    }
+
+    @Test
+    public void boostMakesItLouder() {
+        MegaphoneVoice normal = new MegaphoneVoice(RATE, 1);
+        MegaphoneVoice max = new MegaphoneVoice(RATE, 3);
+        run(normal, 1000, 5, 1, 20);
+        run(max, 1000, 5, 1, 20);
+        double a = run(normal, 1000, 100, 1.5, 20);
+        double b = run(max, 1000, 100, 1.5, 20);
+        assertTrue("max " + b + " vs normal " + a, b > a * 1.5);
     }
 
     @Test

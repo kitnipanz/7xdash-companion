@@ -11,6 +11,10 @@ package com.kooo.evcam.input;
  *   <li>A gate that learns the room: it follows the quiet level, opens when the voice is well above
  *   it, and drops 24 dB a moment after the voice stops, so the echo coming back in through the mic
  *   cannot keep going round.</li>
+ *   <li>Automatic level: the voice is raised towards {@link #TARGET} whatever the mic gives (on the
+ *   7X the mic the megaphone gets peaks at a few percent of full scale), up to {@link #MAX_AUTO}
+ *   times more than the fixed gain. It only learns while the gate is open, so the echo between
+ *   words is not raised. Then the volume and the Mic boost.</li>
  *   <li>A soft limiter instead of hard clipping.</li>
  * </ol>
  *
@@ -24,6 +28,10 @@ final class MegaphoneVoice {
     static final float OPEN_RATIO = 4f;
     /** After amplification, below this is never voice. */
     static final float MIN_OPEN = 500f;
+    /** Where the automatic level aims the loudest part of the voice (about 70% of full scale). */
+    static final float TARGET = 23000f;
+    /** At most this many times the fixed gain from the automatic level. */
+    static final float MAX_AUTO = 4f;
 
     private final Biquad highPass;
     private final Biquad lowPass;
@@ -32,14 +40,27 @@ final class MegaphoneVoice {
     private final float gainAttack;
     private final float gainRelease;
     private final int holdSamples;
+    private final float levelRelease;
+    private final float autoUp;
+    private final float autoDown;
+    private final float boost;
 
     private float env;
     /** Quiet level of the room: falls fast, rises slowly. */
     private float floor = -1f;
     private float gate = CLOSED;
     private int hold;
+    /** Loudness of the voice lately (after the fixed gain): rises at once, falls over about 2 s. */
+    private float level;
+    /** Automatic level factor, 1..MAX_AUTO. */
+    private float auto = 1f;
 
     MegaphoneVoice(int rate) {
+        this(rate, 1);
+    }
+
+    /** {@code boost}: the Mic boost on top of everything (1 normal, 2 high, 3 max). */
+    MegaphoneVoice(int rate, int boost) {
         highPass = Biquad.highPass(rate, 150);
         lowPass = Biquad.lowPass(rate, 5000);
         envAttack = coeff(rate, 0.003);
@@ -47,6 +68,10 @@ final class MegaphoneVoice {
         gainAttack = coeff(rate, 0.002);
         gainRelease = coeff(rate, 0.080);
         holdSamples = rate * 120 / 1000;
+        levelRelease = (float) Math.exp(-1.0 / (rate * 2.0));
+        autoUp = coeff(rate, 0.6);
+        autoDown = coeff(rate, 0.01);
+        this.boost = Math.max(1, Math.min(3, boost));
     }
 
     private static float coeff(int rate, double seconds) {
@@ -55,6 +80,7 @@ final class MegaphoneVoice {
 
     /**
      * Cleans and amplifies a 16-bit little-endian chunk in place; returns the peak written, 0–100.
+     * {@code gain} is the fixed gain scaled by the volume ({@link SpeakPlan#gain}).
      */
     int process(byte[] pcm, int length, int gain) {
         if (pcm == null || length < 2) {
@@ -65,17 +91,34 @@ final class MegaphoneVoice {
             java.util.Arrays.fill(pcm, 0, n, (byte) 0);
             return 0;
         }
+        // The gate and the automatic level work on the voice at the fixed gain, so the volume
+        // slider still turns the result down instead of the automatic level undoing it
+        float volume = gain / (float) Megaphone.GAIN;
         int peak = 0;
         for (int i = 0; i < n; i += 2) {
             float x = (short) ((pcm[i] & 0xFF) | (pcm[i + 1] << 8));
-            x = lowPass.step(highPass.step(x)) * gain;
-            float y = gateStep(x) * x;
+            x = lowPass.step(highPass.step(x)) * Megaphone.GAIN;
+            float g = gateStep(x);
+            float y = g * x * autoStep(x, g) * volume * boost;
             int out = Math.round(softLimit(y));
             pcm[i] = (byte) out;
             pcm[i + 1] = (byte) (out >> 8);
             peak = Math.max(peak, Math.abs(out));
         }
         return peak >= 32767 ? 100 : peak * 100 / 32767;
+    }
+
+    /** Automatic level for this sample; it learns only while the gate is open (voice, not echo). */
+    private float autoStep(float x, float gate) {
+        if (gate > 0.5f) {
+            float a = Math.abs(x);
+            level = a > level ? a : level * levelRelease;
+            if (level > MIN_OPEN) {
+                float want = Math.max(1f, Math.min(MAX_AUTO, TARGET / level));
+                auto += (want < auto ? autoDown : autoUp) * (want - auto);
+            }
+        }
+        return auto;
     }
 
     /** Gate gain for this sample (CLOSED..1). */

@@ -148,6 +148,11 @@ public final class OverlayCoordinator {
             MacroPadService.show(context);
             AppLog.d(TAG, "Macro pad shown from settings");
         }
+
+        if (config.isBatteryPillEnabled() && floating) {
+            BatteryPill.show(context);
+            AppLog.d(TAG, "Battery pill shown from settings");
+        }
     }
 
     // ------------------------------------------------------------------ 开关
@@ -205,6 +210,20 @@ public final class OverlayCoordinator {
         return true;
     }
 
+    /** Battery pill on / off. Same return value as {@link #setDashPanelEnabled}. */
+    public static boolean setBatteryPillEnabled(Context context, boolean enabled) {
+        if (enabled && !canShowFloating(context)) {
+            return false;
+        }
+        new AppConfig(context).setBatteryPillEnabled(enabled);
+        if (enabled) {
+            BatteryPill.show(context);
+        } else {
+            BatteryPill.hide(context);
+        }
+        return true;
+    }
+
     /** Macro pad on / off. Same return value as {@link #setDashPanelEnabled}. */
     public static boolean setMacroPadEnabled(Context context, boolean enabled) {
         if (enabled && !canShowFloating(context)) {
@@ -226,6 +245,7 @@ public final class OverlayCoordinator {
      */
     static void dashPanelMoved() {
         MacroPadService.followDashPanel();
+        BatteryPill.followDashPanel();
     }
 
         /** 开 / 关全屏遮罩。返回值含义同 {@link #setDashPanelEnabled}。Dash panel 的月亮自己每半秒读一次。 */

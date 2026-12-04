@@ -181,6 +181,13 @@
     <string name="tap_speak_hold">กดค้าง</string>
     <string name="tap_speak_once">กดครั้งเดียว</string>
     <string name="tap_speak_seconds">%1$d วิ</string>
+    <string name="battery_pill_title">แบตเตอรี่</string>
+    <string name="battery_pill_summary">แถบเล็กลอยทับทุกแอป บอกเปอร์เซ็นต์แบตเตอรี่ของรถ เขียวตั้งแต่ 50% เหลืองตั้งแต่ 21% แดงเมื่อเหลือ 20% หรือน้อยกว่า ลากเพื่อย้าย ถ่างนิ้วเพื่อปรับขนาด แตะเพื่อเปิด 7xDash</string>
+    <string name="tap_speak_boost">เพิ่มเสียงไมค์</string>
+    <string name="tap_speak_boost_normal">ปกติ</string>
+    <string name="tap_speak_boost_high">สูง</string>
+    <string name="tap_speak_boost_max">สูงสุด</string>
+    <string name="tap_speak_boost_hint">โทรโข่งจะเพิ่มเสียงพูดที่เบาให้เองอยู่แล้ว สูงและสูงสุดจะดังขึ้นอีก ถ้ามีเสียงสะท้อนหรือเสียงหอนให้ลดลง</string>
     <string name="tap_speak_volume">ระดับเสียง</string>
     <string name="tap_speak_volume_value">%1$d%%</string>
     <string name="tap_speak_speaker">ลำโพง</string>

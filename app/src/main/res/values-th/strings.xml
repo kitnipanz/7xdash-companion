@@ -508,6 +508,8 @@
     <string name="stargate_studio_layout_columns">ทีละคอลัมน์ (1840 B)</string>
     <string name="stargate_studio_layout_column_bits">บิตต่อคอลัมน์ (230 B)</string>
     <string name="stargate_studio_layout_row_bits">บิตต่อแถว (230 B)</string>
+    <string name="stargate_studio_layout_color">ภาพสี (7360 B)</string>
+    <string name="stargate_studio_layout_png">ไฟล์ภาพ PNG</string>
     <string name="stargate_studio_act">ก่อนส่งจุด</string>
     <string name="stargate_studio_act_preview">ดูตัวอย่างโชว์ของรถ</string>
     <string name="stargate_studio_act_start">เริ่มโชว์ของรถ</string>

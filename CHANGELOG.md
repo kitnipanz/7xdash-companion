@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.10.8-beta] - 2026-12-04
+
+### Stargate light curtain
+- **Two more formats in the car test** (bottom of the Stargate page, Byte order): **Colour (7360 B)**, a full-colour picture with 4 bytes per dot, and **PNG picture**, the dots as a picture file. The car's light show service stops about a second after 7xDash hands over its 1840 bytes; if it wants a bigger picture, one of these should keep it running. The Stargate log says after each send whether the service is still alive.
+- **HELLO 7X in the car test**: a test picture with words across the curtain, first in the row of test buttons. The other tests light one dot, one column or one row, which is easy to miss.
+
 ## [1.10.7-beta] - 2026-12-04
 
 ### Megaphone

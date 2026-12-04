@@ -510,6 +510,8 @@ Then reopen this app.</string>
     <string name="stargate_studio_layout_columns">Columns (1840 B)</string>
     <string name="stargate_studio_layout_column_bits">Column bits (230 B)</string>
     <string name="stargate_studio_layout_row_bits">Row bits (230 B)</string>
+    <string name="stargate_studio_layout_color">Colour (7360 B)</string>
+    <string name="stargate_studio_layout_png">PNG picture</string>
     <string name="stargate_studio_act">Before the dots</string>
     <string name="stargate_studio_act_preview">Preview a car show</string>
     <string name="stargate_studio_act_start">Start a car show</string>

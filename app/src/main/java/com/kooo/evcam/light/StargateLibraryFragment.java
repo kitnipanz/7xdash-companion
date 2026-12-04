@@ -39,6 +39,8 @@ public class StargateLibraryFragment extends Fragment {
 
     private static final int COLUMNS = 3;
     private static final long TICK_MS = 100;
+    /** The car test's plain picture: words across the curtain. */
+    private static final String HELLO = "HELLO 7X";
     private static final StargateFrame.Pattern[] TESTS = {
             StargateFrame.Pattern.TEST_FIRST_DOT, StargateFrame.Pattern.TEST_LEFT_COLUMN,
             StargateFrame.Pattern.TEST_TOP_ROW, StargateFrame.Pattern.TEST_LEFT_HALF,
@@ -417,6 +419,13 @@ public class StargateLibraryFragment extends Fragment {
             b.setOnClickListener(v -> StargateCurtain.setAct(requireContext(), a));
         }
         LinearLayout tests = root.findViewById(R.id.sl_tests);
+        // A picture nobody can miss: the single-dot tests are nearly all dark
+        MaterialButton hello = StargateUi.plain(c, HELLO);
+        hello.setOnClickListener(v -> send(StargateAnimation.still(StargateFrame.text(HELLO, 2)), HELLO));
+        LinearLayout.LayoutParams helloLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, StargateUi.dp(c, 52));
+        helloLp.setMarginEnd(StargateUi.dp(c, 10));
+        tests.addView(hello, helloLp);
         for (StargateFrame.Pattern p : TESTS) {
             String label = StargateUi.patternLabel(c, p);
             MaterialButton b = StargateUi.plain(c, label);
@@ -436,6 +445,10 @@ public class StargateLibraryFragment extends Fragment {
                 return getString(R.string.stargate_studio_layout_column_bits);
             case ROW_BITS:
                 return getString(R.string.stargate_studio_layout_row_bits);
+            case COLOR:
+                return getString(R.string.stargate_studio_layout_color);
+            case PNG:
+                return getString(R.string.stargate_studio_layout_png);
             case ROWS:
             default:
                 return getString(R.string.stargate_studio_layout_rows);

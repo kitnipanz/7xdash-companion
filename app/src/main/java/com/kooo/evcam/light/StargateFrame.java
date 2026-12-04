@@ -37,7 +37,14 @@ public final class StargateFrame {
         /** One byte per column, bit 0 = top dot: 230 bytes. */
         COLUMN_BITS,
         /** One bit per dot, row after row, high bit first: 230 bytes. */
-        ROW_BITS
+        ROW_BITS,
+        /**
+         * A full-colour picture, 4 bytes per dot (red, green, blue, alpha; white on opaque black),
+         * a row at a time: 7360 bytes. For a service that copies the bytes into a bitmap.
+         */
+        COLOR,
+        /** The dots as a PNG picture file (230 × 8, grey, white on black): about 100 bytes and up. */
+        PNG
     }
 
     private final boolean[] dots = new boolean[WIDTH * HEIGHT];
@@ -109,6 +116,19 @@ public final class StargateFrame {
                 }
                 return out;
             }
+            case COLOR: {
+                byte[] out = new byte[WIDTH * HEIGHT * 4];
+                for (int i = 0; i < dots.length; i++) {
+                    byte v = dots[i] ? (byte) 0xFF : 0;
+                    out[i * 4] = v;
+                    out[i * 4 + 1] = v;
+                    out[i * 4 + 2] = v;
+                    out[i * 4 + 3] = (byte) 0xFF;
+                }
+                return out;
+            }
+            case PNG:
+                return png();
             case ROWS:
             default: {
                 byte[] out = new byte[WIDTH * HEIGHT];
@@ -118,6 +138,49 @@ public final class StargateFrame {
                 return out;
             }
         }
+    }
+
+    /** The dots as an 8-bit grey PNG, written here so it needs nothing from Android. */
+    private byte[] png() {
+        // each row: filter byte 0, then one byte per dot
+        byte[] raw = new byte[HEIGHT * (WIDTH + 1)];
+        for (int y = 0; y < HEIGHT; y++) {
+            for (int x = 0; x < WIDTH; x++) {
+                raw[y * (WIDTH + 1) + 1 + x] = dots[y * WIDTH + x] ? (byte) 0xFF : 0;
+            }
+        }
+        java.util.zip.Deflater deflater = new java.util.zip.Deflater();
+        deflater.setInput(raw);
+        deflater.finish();
+        java.io.ByteArrayOutputStream packed = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[1024];
+        while (!deflater.finished()) {
+            packed.write(buf, 0, deflater.deflate(buf));
+        }
+        deflater.end();
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] signature = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+        out.write(signature, 0, signature.length);
+        java.nio.ByteBuffer header = java.nio.ByteBuffer.allocate(13);
+        // width, height, 8 bits, grey, deflate, no filter set, not interlaced
+        header.putInt(WIDTH).putInt(HEIGHT).put((byte) 8).put((byte) 0).put((byte) 0).put((byte) 0).put((byte) 0);
+        chunk(out, "IHDR", header.array());
+        chunk(out, "IDAT", packed.toByteArray());
+        chunk(out, "IEND", new byte[0]);
+        return out.toByteArray();
+    }
+
+    private static void chunk(java.io.ByteArrayOutputStream out, String type, byte[] data) {
+        byte[] name = type.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        crc.update(name);
+        crc.update(data);
+        byte[] length = java.nio.ByteBuffer.allocate(4).putInt(data.length).array();
+        byte[] sum = java.nio.ByteBuffer.allocate(4).putInt((int) crc.getValue()).array();
+        out.write(length, 0, 4);
+        out.write(name, 0, 4);
+        out.write(data, 0, data.length);
+        out.write(sum, 0, 4);
     }
 
     /** Saved form for preferences: one character per dot, row after row. */

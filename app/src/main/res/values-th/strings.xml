@@ -521,6 +521,11 @@
     <string name="stargate_studio_act_preview">ดูตัวอย่างโชว์ของรถ</string>
     <string name="stargate_studio_act_start">เริ่มโชว์ของรถ</string>
     <string name="stargate_studio_act_none">ไม่ทำอะไร</string>
+    <string name="stargate_studio_as">ลงทะเบียนในชื่อ</string>
+    <string name="stargate_studio_as_app">7xDash</string>
+    <string name="stargate_studio_as_host">แอปที่ครอบอยู่ (%1$s)</string>
+    <string name="stargate_studio_as_host_none">แอปที่ครอบอยู่ (ไม่มี)</string>
+    <string name="stargate_studio_as_skip">ไม่ลงทะเบียน</string>
     <string name="stargate_pattern_chevrons_left">ลูกศรซ้าย</string>
     <string name="stargate_pattern_chevrons_right">ลูกศรขวา</string>
     <string name="stargate_pattern_wave">คลื่น</string>

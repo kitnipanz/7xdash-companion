@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.10.10-beta] - 2026-12-04
+
+### Stargate light curtain
+- **Register as, in the car test** (bottom of the Stargate page): the name 7xDash gives the car's light show service. On cars where 7xDash runs inside a container app, the car sees the calls coming from that app, and the service may turn down a name that is not the caller's; that would explain the service stopping about a second after every send. **Container** gives the container's own name (shown on the button), **Do not register** skips it. Try HELLO 7X with each.
+- The Stargate log says with every send how the car sees 7xDash: its user, where its data is kept, its process, and the container it runs in, if any.
+
 ## [1.10.9-beta] - 2026-12-04
 
 ### Stargate light curtain

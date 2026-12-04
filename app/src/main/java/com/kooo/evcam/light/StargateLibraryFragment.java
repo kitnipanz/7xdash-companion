@@ -453,6 +453,17 @@ public class StargateLibraryFragment extends Fragment {
             }
             b.setOnClickListener(v -> StargateCurtain.setAct(requireContext(), a));
         }
+        // The name given to the car's service: 7xDash's, the container's it runs in, or none
+        MaterialButtonToggleGroup names = root.findViewById(R.id.sl_as);
+        StargateCurtain.As chosenAs = StargateCurtain.registerAs(c);
+        String host = StargateCurtain.hostPackage(c);
+        for (StargateCurtain.As a : StargateCurtain.As.values()) {
+            MaterialButton b = StargateUi.toggle(c, names, asLabel(a, host));
+            if (a == chosenAs) {
+                names.check(b.getId());
+            }
+            b.setOnClickListener(v -> StargateCurtain.setRegisterAs(requireContext(), a));
+        }
         LinearLayout tests = root.findViewById(R.id.sl_tests);
         // A picture nobody can miss: the single-dot tests are nearly all dark
         MaterialButton hello = StargateUi.plain(c, HELLO);
@@ -501,6 +512,19 @@ public class StargateLibraryFragment extends Fragment {
             case ROWS:
             default:
                 return getString(R.string.stargate_studio_layout_rows);
+        }
+    }
+
+    private String asLabel(StargateCurtain.As a, String host) {
+        switch (a) {
+            case HOST:
+                return host == null ? getString(R.string.stargate_studio_as_host_none)
+                        : getString(R.string.stargate_studio_as_host, host);
+            case SKIP:
+                return getString(R.string.stargate_studio_as_skip);
+            case APP:
+            default:
+                return getString(R.string.stargate_studio_as_app);
         }
     }
 

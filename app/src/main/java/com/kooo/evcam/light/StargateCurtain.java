@@ -68,6 +68,7 @@ public final class StargateCurtain {
     private static final String KEY_MS = "painted_ms";
     private static final String KEY_LAYOUT = "layout";
     private static final String KEY_ACT = "act";
+    private static final String KEY_AS = "register_as";
     private static final String KEY_PAINTED_AT = "painted_at";
 
     /** What to do before handing over the dots. */
@@ -78,6 +79,104 @@ public final class StargateCurtain {
         START,
         /** Only hand over the dots. */
         NONE
+    }
+
+    /** The name given to the light show service when registering as its client. */
+    public enum As {
+        /** 7xDash's own package name. */
+        APP,
+        /**
+         * The package of the app 7xDash runs inside (a container some cars need to run apps at all).
+         * The car sees calls coming from that app: a service that checks the name against the caller
+         * would turn 7xDash's own name down. The same as {@link #APP} when installed the plain way.
+         */
+        HOST,
+        /** Do not register. */
+        SKIP
+    }
+
+    public static As registerAs(Context context) {
+        try {
+            return As.valueOf(prefs(context).getString(KEY_AS, "APP"));
+        } catch (IllegalArgumentException e) {
+            return As.APP;
+        }
+    }
+
+    public static void setRegisterAs(Context context, As as) {
+        prefs(context).edit().putString(KEY_AS, as.name()).apply();
+    }
+
+    /**
+     * The package of the app this one runs inside, or null when it is installed the plain way. Told
+     * by where its data is kept (a container keeps a guest's files under its own package's folder)
+     * and by the process's name.
+     */
+    public static String hostPackage(Context app) {
+        String own = app.getPackageName();
+        try {
+            String dir = app.getApplicationInfo().dataDir;
+            if (dir == null) {
+                dir = app.getFilesDir().getParent();
+            }
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("^/data/(?:user(?:_de)?/\\d+|data)/([A-Za-z0-9_.]+)").matcher(dir == null ? "" : dir);
+            if (m.find() && !m.group(1).equals(own)) {
+                return m.group(1);
+            }
+        } catch (Exception ignored) {
+            // the process's name is tried next
+        }
+        String process = processName();
+        if (process != null) {
+            String base = process.contains(":") ? process.substring(0, process.indexOf(':')) : process;
+            if (base.contains(".") && !base.equals(own)) {
+                return base;
+            }
+        }
+        return null;
+    }
+
+    private static String processName() {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader("/proc/self/cmdline"))) {
+            String line = r.readLine();
+            return line == null ? null : line.replace("\0", "").trim();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** How this app is seen by the car: user id, the packages of that user, where its data is, its process, its host. */
+    private static String runsAs(Context app) {
+        String packages;
+        try {
+            String[] p = app.getPackageManager().getPackagesForUid(android.os.Process.myUid());
+            packages = p == null ? "none" : java.util.Arrays.toString(p);
+        } catch (Exception e) {
+            packages = e.getClass().getSimpleName();
+        }
+        String host = hostPackage(app);
+        return "runs as uid " + android.os.Process.myUid() + " " + packages + ", data " + app.getApplicationInfo().dataDir
+                + ", process " + processName() + ", " + (host == null ? "no container" : "inside " + host)
+                + ", device " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL;
+    }
+
+    /** The name to register with, as chosen; null to skip. */
+    private static String registerName(Context app) {
+        switch (registerAs(app)) {
+            case SKIP:
+                return null;
+            case HOST:
+                String host = hostPackage(app);
+                if (host == null) {
+                    StargateLog.i("register as host: not in a container, own name used");
+                    return app.getPackageName();
+                }
+                return host;
+            case APP:
+            default:
+                return app.getPackageName();
+        }
     }
 
     public interface Result {
@@ -565,14 +664,21 @@ public final class StargateCurtain {
     private static IBinder setUp(Context app, IBinder main, Act act, String[] note) throws Exception {
         // The service's own binder as the client token, then the
         // player and the data interface both before the player is switched on
-        try {
-            call(main, MAIN, MAIN_REGISTER, "register", false, p -> {
-                p.writeStrongBinder(main);
-                p.writeString(app.getPackageName());
-            });
-        } catch (Exception e) {
-            // Not needed on every version
-            StargateLog.w("register: " + e);
+        StargateLog.i(runsAs(app));
+        String name = registerName(app);
+        if (name == null) {
+            StargateLog.i("register skipped");
+        } else {
+            StargateLog.i("register as " + name);
+            try {
+                call(main, MAIN, MAIN_REGISTER, "register", false, p -> {
+                    p.writeStrongBinder(main);
+                    p.writeString(name);
+                });
+            } catch (Exception e) {
+                // Not needed on every version
+                StargateLog.w("register: " + e);
+            }
         }
         IBinder player = getBinder(main, MAIN_PLAYER, "player");
         IBinder data = getBinder(main, MAIN_DATA, "data");

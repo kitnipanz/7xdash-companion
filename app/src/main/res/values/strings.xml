@@ -523,6 +523,11 @@ Then reopen this app.</string>
     <string name="stargate_studio_act_preview">Preview a car show</string>
     <string name="stargate_studio_act_start">Start a car show</string>
     <string name="stargate_studio_act_none">Nothing</string>
+    <string name="stargate_studio_as">Register as</string>
+    <string name="stargate_studio_as_app">7xDash</string>
+    <string name="stargate_studio_as_host">Container (%1$s)</string>
+    <string name="stargate_studio_as_host_none">Container (none here)</string>
+    <string name="stargate_studio_as_skip">Do not register</string>
     <string name="stargate_pattern_chevrons_left">Arrows left</string>
     <string name="stargate_pattern_chevrons_right">Arrows right</string>
     <string name="stargate_pattern_wave">Wave</string>

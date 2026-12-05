@@ -516,6 +516,7 @@ public final class CarLink {
                             handler.post(listener::onKeyRequest);
                         }
                     } else if ("retry".equals(type)) {
+                        RemoteViewLog.line("retry asked (Retry button or the hub)");
                         WatchListener listener = watchListener;
                         if (listener != null) {
                             handler.post(() -> {

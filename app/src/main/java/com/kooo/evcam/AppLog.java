@@ -41,7 +41,8 @@ public final class AppLog {
     }
 
     public static void init(Context context) {
-        if (context == null) {
+        if (context == null || sAppContext != null) {
+            // Once per process: the Application does it at start, the main screen again later
             return;
         }
         

@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.10.12-beta] - 2026-12-05
+
+### Remote view
+- **Live view in the car's log.** Each watch from 7x-dash now leaves a few lines in the logs the car sends (Settings › Send logs): which camera, whether the cameras could be used, how the picture is made (GPU, screen or stills), the first picture and how long it took, or "no picture after 10 s" with why (camera not open, taking a photo, …), the main screen brought up, retries, and the watch's end. Read them on 7x-dash under **Car log › Live view**.
+
 ## [1.10.11-beta] - 2026-12-05
 
 ### Remote view

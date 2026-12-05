@@ -136,6 +136,13 @@ public final class RemoteStream {
     /** A packet did not fit the uplink since the last check (encoder thread sets it). */
     private volatile boolean droppedSinceCheck;
     private int cleanChecks;
+    /** When this watch started (elapsedRealtime); for the first-picture and no-picture lines. */
+    private long watchStartMs;
+    /** This watch sent a picture (encoder thread sets it). */
+    private volatile boolean pictureSent;
+    private boolean noPictureTold;
+    /** No picture this long into a watch: say so once, with what the car knows. */
+    private static final long NO_PICTURE_MS = 10_000L;
 
     private final Runnable canvasTick = new Runnable() {
         @Override
@@ -169,6 +176,13 @@ public final class RemoteStream {
                     return;
                 }
             }
+            if (!pictureSent && !noPictureTold
+                    && SystemClock.elapsedRealtime() - watchStartMs > NO_PICTURE_MS) {
+                noPictureTold = true;
+                RemoteViewLog.line("no picture after " + NO_PICTURE_MS / 1000 + " s: " + source
+                        + ", mode " + mode + (isSurround(source) ? ", path " + surroundPath : "")
+                        + ", cameras usable " + com.kooo.evcam.camera.MultiCameraManager.cameraUsableNow());
+            }
             // Pipe rebuilt (camera re-session) or came up late: rebind or switch path.
             Mode want = wantedMode(source);
             if (want != mode || (mode == Mode.GL && PreviewDewarp.pipe() != tapped)) {
@@ -200,6 +214,14 @@ public final class RemoteStream {
             bitrate = BITRATE;
             droppedSinceCheck = false;
             cleanChecks = 0;
+            watchStartMs = SystemClock.elapsedRealtime();
+            pictureSent = false;
+            noPictureTold = false;
+            RemoteViewLog.newWatch();
+            RemoteViewLog.line("watch " + src + ": cameras usable "
+                    + com.kooo.evcam.camera.MultiCameraManager.cameraUsableNow());
+        } else if (!src.equals(source)) {
+            RemoteViewLog.line("camera " + source + " -> " + src);
         }
         if (!bind(src, !was)) {
             stop();
@@ -212,6 +234,10 @@ public final class RemoteStream {
     }
 
     public void stop() {
+        if (running) {
+            RemoteViewLog.line("watch stopped after " + (SystemClock.elapsedRealtime() - watchStartMs) / 1000
+                    + " s, " + (pictureSent ? "picture sent" : "no picture"));
+        }
         running = false;
         main.removeCallbacks(check);
         main.removeCallbacks(canvasTick);
@@ -332,7 +358,7 @@ public final class RemoteStream {
         }
         surroundPath = now;
         String line = "remote surround via " + now + ": " + why;
-        AppLog.i(TAG, line);
+        RemoteViewLog.line(line);
         com.kooo.evcam.blackbox.BlackBox.note(line);
     }
 
@@ -437,6 +463,7 @@ public final class RemoteStream {
                     lastStillMs = now;
                     return;
                 }
+                RemoteViewLog.stillRefused("no still from the " + (surround ? "outside" : src) + " camera");
                 stillAskedMs = 0;
             }
             drawing.set(false);
@@ -527,6 +554,10 @@ public final class RemoteStream {
         long now = SystemClock.elapsedRealtime();
         lastPacketMs = now;
         boolean sent = link.pushVideo(frame(data, key, sourceCode, width, height, ptsUs), key);
+        if (sent && !pictureSent) {
+            pictureSent = true;
+            RemoteViewLog.line("first picture after " + (now - watchStartMs) + " ms (" + source + ")");
+        }
         if (!sent) {
             droppedSinceCheck = true;
         }

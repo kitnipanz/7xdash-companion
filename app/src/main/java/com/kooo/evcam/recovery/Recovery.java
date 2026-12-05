@@ -158,9 +158,15 @@ public final class Recovery {
      * nothing (owner's rule, no bring-up in the dark); user exited or brought up within 5 s: nothing.
      */
     public static void bringUpMainForRemote(Context context) {
-        if (com.kooo.evcam.screen.ScreenState.dark()
-                || com.kooo.evcam.camera.MultiCameraManager.cameraUsableNow()
-                || UserExit.isExited(context)) {
+        if (com.kooo.evcam.camera.MultiCameraManager.cameraUsableNow()) {
+            return;
+        }
+        if (com.kooo.evcam.screen.ScreenState.dark()) {
+            com.kooo.evcam.remote.RemoteViewLog.line("cameras not usable, screen dark: main screen not brought up");
+            return;
+        }
+        if (UserExit.isExited(context)) {
+            com.kooo.evcam.remote.RemoteViewLog.line("cameras not usable, app exited: main screen not brought up");
             return;
         }
         long now = SystemClock.elapsedRealtime();
@@ -174,6 +180,7 @@ public final class Recovery {
             AppLog.w(TAG, "bringUpMainForRemote failed: " + e);
             return;
         }
+        com.kooo.evcam.remote.RemoteViewLog.line("cameras not usable (started in the background): bringing up the main screen");
         BlackBox.noteImportant("Remote watch: cameras not usable now (main screen not in front, service "
                 + "started in the background), bringing up the main screen");
     }

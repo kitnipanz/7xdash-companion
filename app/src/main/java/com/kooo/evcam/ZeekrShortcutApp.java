@@ -33,6 +33,9 @@ public class ZeekrShortcutApp extends Application {
         lastConfig = new Configuration(getResources().getConfiguration());
         // 黑匣子尽早接上。ContentProvider 比这里还早，那边也会接一次，谁先谁算
         com.kooo.evcam.blackbox.BlackBox.attach(this, "Application");
+        // Logs and the live log to the hub from the start: 7xApps may never open the main screen,
+        // which used to be the only place this ran, so a car on 7xApps sent no logs at all
+        AppLog.init(this);
         // Settings copy on the USB stick: restored here on a fresh install, before anything reads a setting
         com.kooo.evcam.settings.UsbSettings.start(this);
         // Install / update / system build history (app storage + USB): matches a removal to an OTA

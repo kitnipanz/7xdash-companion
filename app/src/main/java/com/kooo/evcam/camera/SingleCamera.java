@@ -3069,9 +3069,16 @@ public class SingleCamera {
         // A photo is waiting on the channel: never take its JPEG. A still of ours that never came back
         // (capture lost) stops blocking after a while.
         if (waiting != null && !(waiting instanceof RemoteStill && ((RemoteStill) waiting).stale())) {
+            if (!(waiting instanceof RemoteStill)) {
+                com.kooo.evcam.remote.RemoteViewLog.stillRefused("camera " + cameraId + " is taking a photo");
+            }
             return false;
         }
-        return requestJpeg(new RemoteStill(maxSide, done));
+        if (!requestJpeg(new RemoteStill(maxSide, done))) {
+            com.kooo.evcam.remote.RemoteViewLog.stillRefused("camera " + cameraId + " is not open");
+            return false;
+        }
+        return true;
     }
 
     /** One remote watch still: decode the JPEG scaled down, hand it over (null when none came). */
@@ -3112,6 +3119,7 @@ public class SingleCamera {
 
         @Override
         public void onFailed(String reason) {
+            com.kooo.evcam.remote.RemoteViewLog.stillRefused("camera " + cameraId + ": " + reason);
             done.accept(null);
         }
     }

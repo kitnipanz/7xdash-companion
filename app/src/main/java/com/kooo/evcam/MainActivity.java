@@ -1720,6 +1720,9 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onWatch(boolean watching, String source) {
                 holdRemoteCabin(watching, source);
+                if (watching) {
+                    com.kooo.evcam.recovery.Recovery.bringUpMainForRemote(MainActivity.this);
+                }
                 remoteHandler.removeCallbacks(remotePump);
                 if (remoteStream == null) {
                     return;
@@ -2006,8 +2009,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Remote watch on a cabin camera holds that lane open, screen dark too (the dark rule would let
-     * it go). Released when the phone stops watching it or the link drops.
+     * Remote watch holds the watched lane open: a cabin camera screen dark too (the dark rule would let
+     * it go), the outside cameras when nothing else on the car has them open. Released when the phone stops watching it or the link drops.
      */
     private static void holdRemoteCabin(boolean watching, String source) {
         String slot = com.kooo.evcam.remote.RemoteLive.slotFor(source);
@@ -2021,6 +2024,13 @@ public class MainActivity extends AppCompatActivity {
             needs.claim(com.kooo.evcam.camera.CameraNeeds.Holder.REMOTE_BACKSEAT);
         } else {
             needs.release(com.kooo.evcam.camera.CameraNeeds.Holder.REMOTE_BACKSEAT);
+        }
+        // Outside cameras: nothing else may hold the surround lane (main screen not in front, not
+        // recording), and with it closed the remote stills never come
+        if (watching && !com.kooo.evcam.remote.RemoteLive.DRIVER.equals(slot) && !com.kooo.evcam.remote.RemoteLive.BACKSEAT.equals(slot)) {
+            needs.claim(com.kooo.evcam.camera.CameraNeeds.Holder.REMOTE_SURROUND);
+        } else {
+            needs.release(com.kooo.evcam.camera.CameraNeeds.Holder.REMOTE_SURROUND);
         }
     }
 

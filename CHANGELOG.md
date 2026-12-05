@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.10.11-beta] - 2026-12-05
+
+### Remote view
+- **Live view from the web no longer spins on "Starting…"** with the outside cameras: watching camera 1–4 or All now opens the outside camera by itself. Before, the picture only came while the camera screen was open on the car or recording was on. The camera closes again shortly after you stop watching.
+- **Live view after 7xDash started in the background** (for example when the car wakes): Android gives such an app no camera until its screen has been shown once. When someone starts watching then, 7xDash opens its main screen briefly so the cameras can be used, as it already does before recording. Not while the car's screen is dark. Needs 7xDash's accessibility service on; the car's screen may stay on 7xDash.
+
 ## [1.10.10-beta] - 2026-12-04
 
 ### Stargate light curtain

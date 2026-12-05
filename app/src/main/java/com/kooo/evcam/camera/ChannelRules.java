@@ -1228,6 +1228,8 @@ public final class ChannelRules {
                 return CameraSlots.KEY_CABIN_REAR.equals(lane.key);
             case REMOTE_DRIVER:
                 return CameraSlots.KEY_CABIN_FRONT.equals(lane.key);
+            case REMOTE_SURROUND:
+                return isSurround(lane);
             default:
                 return true;
         }

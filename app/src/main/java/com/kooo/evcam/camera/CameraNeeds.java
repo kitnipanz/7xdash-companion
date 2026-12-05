@@ -64,7 +64,13 @@ public final class CameraNeeds {
          */
         REMOTE_DRIVER,
         /** Remote watch on the backseat camera (rear cabin). Same rules as {@link #REMOTE_DRIVER}. */
-        REMOTE_BACKSEAT
+        REMOTE_BACKSEAT,
+        /**
+         * Remote watch on an outside camera (the surround lane). Held only while a phone watches it, so
+         * the lane is open when nothing on the car needs it (main screen not in front, not recording);
+         * frames come from its JPEG channel.
+         */
+        REMOTE_SURROUND
     }
 
     private static final CameraNeeds CURRENT = new CameraNeeds();

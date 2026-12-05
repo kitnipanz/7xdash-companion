@@ -4096,6 +4096,7 @@ public class MultiCameraManager {
                         break;
                     case REMOTE_DRIVER:
                     case REMOTE_BACKSEAT:
+                    case REMOTE_SURROUND:
                         names.add("远程观看");
                         break;
                     default:

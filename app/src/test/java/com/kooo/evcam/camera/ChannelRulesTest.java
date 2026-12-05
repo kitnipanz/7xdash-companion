@@ -163,7 +163,8 @@ public class ChannelRulesTest {
             w.holders.clear();
             claim(holder);
             boolean wantsRear = holder != Holder.MIRROR && holder != Holder.SIDE_POPUP
-                    && holder != Holder.BOTH_MIRRORS && holder != Holder.REMOTE_DRIVER;
+                    && holder != Holder.BOTH_MIRRORS && holder != Holder.REMOTE_DRIVER
+                    && holder != Holder.REMOTE_SURROUND;
             assertEquals(holder + "：亮屏照登记表", wantsRear, ChannelRules.wanted(w, rear));
             assertFalse(ChannelRules.releasedByDark(w, rear));
         }
@@ -2566,6 +2567,25 @@ public class ChannelRulesTest {
         w.holders.clear();
         assertTrue(ChannelRules.releasedByDark(w, front));
         assertTrue(ChannelRules.releasedByDark(w, rear));
+    }
+
+    /**
+     * Remote watch on an outside camera opens the surround lane by itself: main screen not in front,
+     * not recording, screen on or dark. It opens neither cabin, and the lane goes once the phone stops.
+     */
+    @Test
+    public void remoteWatchOpensTheSurroundLaneByItself() {
+        for (boolean screenOn : new boolean[]{true, false}) {
+            w.screenOn = screenOn;
+            w.holders.clear();
+            assertFalse("nobody holds it", ChannelRules.wanted(w, surround));
+            claim(Holder.REMOTE_SURROUND);
+            assertTrue("screenOn=" + screenOn, ChannelRules.wanted(w, surround));
+            assertFalse(ChannelRules.wanted(w, front));
+            assertFalse(ChannelRules.wanted(w, rear));
+        }
+        w.holders.clear();
+        assertFalse(ChannelRules.wanted(w, surround));
     }
 
     /** Cabin passenger shows the rear cabin (Cabin 2), never the front cabin slot (the driver face camera). */

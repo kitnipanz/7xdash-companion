@@ -149,6 +149,35 @@ public final class Recovery {
                 + "先拉起主界面，录像等它起来再开相机");
     }
 
+    /**
+     * A phone started a remote watch and the cameras cannot be used now (main screen not in front, the
+     * foreground service was started in the background: Android 12+ gives such a service no camera).
+     * Bring the main screen up silently, as for recording: it flashes and goes back, the service is
+     * refreshed while visible, and from then on the scheduler can open the watched camera. Without it a
+     * 7xbox started at boot never sends a picture until someone opens the camera screen. Screen dark:
+     * nothing (owner's rule, no bring-up in the dark); user exited or brought up within 5 s: nothing.
+     */
+    public static void bringUpMainForRemote(Context context) {
+        if (com.kooo.evcam.screen.ScreenState.dark()
+                || com.kooo.evcam.camera.MultiCameraManager.cameraUsableNow()
+                || UserExit.isExited(context)) {
+            return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        if (broughtUpAtMs != 0 && now - broughtUpAtMs < BRING_UP_DEDUPE_MS) {
+            return;
+        }
+        broughtUpAtMs = now;
+        try {
+            launchMainSilently(context);
+        } catch (RuntimeException e) {
+            AppLog.w(TAG, "bringUpMainForRemote failed: " + e);
+            return;
+        }
+        BlackBox.noteImportant("Remote watch: cameras not usable now (main screen not in front, service "
+                + "started in the background), bringing up the main screen");
+    }
+
     /** 静默拉起主界面：不是人点开的（这一趟的录像选择不清），起来闪一下就退后台。还活着就挪到前面。 */
     private static void launchMainSilently(Context context) {
         boolean alive = MainActivity.getInstance() != null;

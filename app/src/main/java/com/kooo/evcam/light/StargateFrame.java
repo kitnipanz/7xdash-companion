@@ -8,8 +8,12 @@ import java.util.Arrays;
  * patterns, and turns the dots into the bytes the car's light show service takes
  * ({@link StargateCurtain}).
  *
- * <p>How the service reads the bytes is not confirmed yet, so {@link Layout} offers the likely
- * orders; the test patterns in Stargate Studio tell them apart on the car.
+ * <p>The car's own format is {@link Layout#PCM}, read from the light show service (its
+ * {@code MatrixLightShowPlayer.sendMatrixData} and its Say hello / Draw screens): {@link #PCM_BYTES}
+ * bytes, one per dot, a column of 8 at a time from the left, top dot first, each 0 (off) to 15
+ * (full; the car's own screens use {@link #PCM_ON}), then one byte for the logo lamp. The service
+ * looks up channel 1841 for every frame, so anything shorter makes it throw and the service dies
+ * about a second later. The other layouts are the older guesses, kept for saved settings only.
  */
 public final class StargateFrame {
 
@@ -28,8 +32,20 @@ public final class StargateFrame {
     public static final char DIAMOND = '◆';
     public static final char DOT = '·';
 
-    /** Byte order for the service. Not confirmed which one the car uses. */
+    /** Bytes in one frame the car takes: 230 × 8 dots and the logo lamp. */
+    public static final int PCM_BYTES = WIDTH * HEIGHT + 1;
+    /** Brightness of a lit dot, as the car's own Draw and Say hello screens send it (0 to 15). */
+    public static final byte PCM_ON = 13;
+
+    /** Byte order for the service. {@link #PCM} is the car's own; the rest were guesses that crash it. */
     public enum Layout {
+        /**
+         * The car's own: one byte per dot (0 or {@link #PCM_ON}), a column of 8 at a time from the
+         * left, top dot first, then the logo lamp byte: {@link #PCM_BYTES} bytes.
+         */
+        PCM,
+        /** {@link #PCM} with the picture flipped left to right, in case the car's left is the other way. */
+        PCM_MIRRORED,
         /** One byte per dot (0 or 255), a row of 230 at a time, top row first: 1840 bytes. */
         ROWS,
         /** One byte per dot (0 or 255), a column of 8 at a time, left column first: 1840 bytes. */
@@ -99,7 +115,25 @@ public final class StargateFrame {
     // ================================================================= bytes
 
     public byte[] encode(Layout layout) {
+        return encode(layout, (byte) 0);
+    }
+
+    /** As {@link #encode(Layout)}, with the logo lamp's brightness (0 to 15) for the PCM layouts. */
+    public byte[] encode(Layout layout, byte logo) {
         switch (layout) {
+            case PCM:
+            case PCM_MIRRORED: {
+                boolean flip = layout == Layout.PCM_MIRRORED;
+                byte[] out = new byte[PCM_BYTES];
+                for (int x = 0; x < WIDTH; x++) {
+                    int from = flip ? WIDTH - 1 - x : x;
+                    for (int y = 0; y < HEIGHT; y++) {
+                        out[x * HEIGHT + y] = get(from, y) ? PCM_ON : 0;
+                    }
+                }
+                out[PCM_BYTES - 1] = logo;
+                return out;
+            }
             case COLUMNS: {
                 byte[] out = new byte[WIDTH * HEIGHT];
                 for (int x = 0; x < WIDTH; x++) {

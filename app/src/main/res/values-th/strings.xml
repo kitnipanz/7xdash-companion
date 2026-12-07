@@ -504,6 +504,8 @@
     <string name="stargate_studio_test">ทดสอบบนรถ</string>
     <string name="stargate_studio_test_help">ยังไม่รู้ว่ารถอ่านจุดแบบไหน เลือกลำดับไบต์แล้วส่ง HELLO 7X ถ้าถูกแบบ ม่านไฟจะแสดงตัวหนังสือ จากนั้นใช้ จุดแรก คอลัมน์ซ้าย และ แถวบน ตรวจว่าไฟติดตรงตามนั้น เว้นประมาณ 10 วินาทีระหว่างการส่งแต่ละครั้ง</string>
     <string name="stargate_studio_layout">ลำดับไบต์</string>
+    <string name="stargate_studio_layout_pcm">แบบของรถ (1841 B)</string>
+    <string name="stargate_studio_layout_pcm_mirrored">แบบของรถ กลับซ้ายขวา</string>
     <string name="stargate_studio_layout_rows">ทีละแถว (1840 B)</string>
     <string name="stargate_studio_layout_columns">ทีละคอลัมน์ (1840 B)</string>
     <string name="stargate_studio_layout_column_bits">บิตต่อคอลัมน์ (230 B)</string>

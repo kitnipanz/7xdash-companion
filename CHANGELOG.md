@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.13-beta] - 2026-12-08
+
+### Stargate light curtain
+- **Sends the car's own picture format.** 7xDash handed the car's light show service 1840 bytes, row after row, each 0 or 255, with "230, 8" as if they were the picture's size. The service reads those numbers as the frame count and the picture number, needs 1841 bytes (230 × 8 dots, a column of 8 at a time from the left, top dot first, each 0 to 15, then the logo lamp), and stopped on the short frame, so the curtain stayed dark. Now each picture is sent exactly as the car's own Draw and Say hello screens send it.
+- **The picture stays up.** The current frame is sent again every 80 ms, as the car's own screens do, for a still and for an animation, until Stop. Stop clears the curtain at once.
+- **No car show first.** 7xDash no longer previews one of the car's light shows before drawing by default; that show fought the dots. Old saved test settings are ignored, and the car test offers only **Car** and **Car, mirrored** (use mirrored if text comes out backwards).
+
 ## [1.10.12-beta] - 2026-12-05
 
 ### Remote view

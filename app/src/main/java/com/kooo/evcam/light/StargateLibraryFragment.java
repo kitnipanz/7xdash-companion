@@ -39,15 +39,12 @@ public class StargateLibraryFragment extends Fragment {
 
     private static final int COLUMNS = 3;
     private static final long TICK_MS = 100;
-    /** The byte orders in the car test, the likelier ones first. */
+    /**
+     * The byte orders in the car test: the car's own, and the same flipped left to right. The older
+     * guesses are gone: each was shorter than the 1841 bytes the car's service reads, and stopped it.
+     */
     private static final StargateFrame.Layout[] LAYOUTS = {
-            StargateFrame.Layout.ROWS, StargateFrame.Layout.ROWS_ONE,
-            StargateFrame.Layout.COLOR, StargateFrame.Layout.ROW_BITS_PADDED,
-            StargateFrame.Layout.COLUMN_BITS, StargateFrame.Layout.COLUMN_BITS_MSB,
-            StargateFrame.Layout.ROW_BITS, StargateFrame.Layout.ROW_BITS_LSB,
-            StargateFrame.Layout.COLUMNS, StargateFrame.Layout.COLUMNS_ONE,
-            StargateFrame.Layout.RGB, StargateFrame.Layout.RGB565,
-            StargateFrame.Layout.PNG,
+            StargateFrame.Layout.PCM, StargateFrame.Layout.PCM_MIRRORED,
     };
     private static final int LAYOUTS_PER_ROW = 4;
 
@@ -485,6 +482,10 @@ public class StargateLibraryFragment extends Fragment {
 
     private String layoutLabel(StargateFrame.Layout l) {
         switch (l) {
+            case PCM:
+                return getString(R.string.stargate_studio_layout_pcm);
+            case PCM_MIRRORED:
+                return getString(R.string.stargate_studio_layout_pcm_mirrored);
             case COLUMNS:
                 return getString(R.string.stargate_studio_layout_columns);
             case COLUMN_BITS:

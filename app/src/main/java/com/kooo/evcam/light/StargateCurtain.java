@@ -24,15 +24,17 @@ import java.util.Locale;
  * show service ({@code com.zeekr.swe.lightshow}). The service is exported with no permission; its
  * AIDL is not public, so the calls are made by hand with the transaction codes below.
  *
- * <p>Setting up: bind, register as a client, get the player, switch it on, then preview (or start)
- * one of the car's own shows so the lamps are in show mode. After that the player takes our dots.
+ * <p>Setting up: bind, register as a client, get the player, mark the app in front. No car show
+ * needs to run first ({@link Act#NONE}); a show started first plays on the same player and fights
+ * the dots.
  *
- * <ul>
- *   <li>A still picture is painted once and the service let go. The car drops it after a while, so
- *       {@link #hold} paints it again every {@link #HOLD_EVERY_MS}.</li>
- *   <li>An animation keeps the service bound and hands over one frame after another until
- *       {@link #stop}, setting up again every {@link #HOLD_EVERY_MS}.</li>
- * </ul>
+ * <p>The packet, as the car's own Draw and Say hello screens send it:
+ * {@code IPlayerInterface.sendMatrixData(byte[1841] dots, 1, count)}, the dots in
+ * {@link StargateFrame.Layout#PCM}, {@code 1} the frame count of the packet and {@code count} a
+ * number from 1 to 249 that changes when the picture changes. The car's screens send the same
+ * frame again every 40 ms and its charging display every 80 ms: the lamps fall back by
+ * themselves when nothing comes. So a still picture and an animation are both streamed every
+ * {@link #STREAM_MS} while the service stays bound, until {@link #forget}.
  * Any gear: the car's own light show service decides when the curtain may light.
  */
 public final class StargateCurtain {
@@ -49,7 +51,10 @@ public final class StargateCurtain {
     private static final int MAIN_DATA = 4;
     private static final int MAIN_PLAYER = 5;
     // IPlayerInterface
+    private static final int PLAYER_STOP = 3;
+    /** setAppForeground(boolean) */
     private static final int PLAYER_ENABLE = 4;
+    /** sendMatrixData(byte[] dots, int frameCount, int count) */
     private static final int PLAYER_FRAME = 5;
     private static final int PLAYER_START = 8;
     private static final int PLAYER_PREVIEW = 9;
@@ -58,26 +63,34 @@ public final class StargateCurtain {
     /** Show types asked for in turn; the first one with a show is used. */
     private static final int[] SHOW_TYPES = {7, 1, 8};
 
+    /** How often {@link #hold} checks the stream is still running. */
     public static final long HOLD_EVERY_MS = 35_000;
-    /** Fastest frame the car's light show service keeps up with. */
-    static final long MIN_FRAME_MS = 200;
+    /** How often the current frame is handed over, as the car's own charging display does. */
+    static final long STREAM_MS = 80;
+    /** Fastest animation frame: one new picture per stream packet. */
+    static final long MIN_FRAME_MS = STREAM_MS;
+    /** The car's screens count their pictures from 1 to 249, then start at 1 again. */
+    private static final int MAX_COUNT = 249;
+    /** Logo lamp brightness sent with each frame; 0 as the car's own Draw screen sends. */
+    private static final byte LOGO = 0;
     private static final long CONNECT_TIMEOUT_MS = 8_000;
 
     private static final String PREFS = "stargate_studio";
     private static final String KEY_FRAMES = "painted_frames";
     private static final String KEY_MS = "painted_ms";
-    private static final String KEY_LAYOUT = "layout";
-    private static final String KEY_ACT = "act";
+    // New keys: the old ones held guesses that crash the car's service, and preview by default
+    private static final String KEY_LAYOUT = "wire_layout";
+    private static final String KEY_ACT = "act_v2";
     private static final String KEY_AS = "register_as";
     private static final String KEY_PAINTED_AT = "painted_at";
 
     /** What to do before handing over the dots. */
     public enum Act {
-        /** Preview one of the car's shows first (what works on the 7X so far). */
+        /** Preview one of the car's shows first. */
         PREVIEW,
         /** Start one of the car's shows first. */
         START,
-        /** Only hand over the dots. */
+        /** Only hand over the dots, as the car's own Draw screen does. */
         NONE
     }
 
@@ -201,9 +214,10 @@ public final class StargateCurtain {
                 stopHold();
                 return;
             }
-            if (!a.isAnimated()) {
+            if (!isPlaying()) {
                 Context c = holdContext;
-                send(c, a, (ok, line) -> {
+                StargateLog.i("hold: stream not running, starting it again");
+                play(c, a.copy(), (ok, line) -> {
                     StargateLog.i("hold: " + line);
                     if (!ok) {
                         alert(c, "Hold: " + line);
@@ -214,11 +228,16 @@ public final class StargateCurtain {
         }
     };
 
-    // Player (animations). Each play gets a new generation; old ticks see it changed and stop.
-    private static int generation;
+    // The stream. Each play gets a new generation, each (re)connection a new link; a stream loop
+    // whose generation or link changed stops.
+    private static volatile int generation;
+    private static volatile int link;
     private static ServiceConnection playConnection;
     private static Context playContext;
+    private static volatile IBinder livePlayer;
     private static volatile int framesPushed;
+    /** The picture number sent with the frame, 1 to {@link #MAX_COUNT}. */
+    private static int count;
 
     private StargateCurtain() {
     }
@@ -240,9 +259,9 @@ public final class StargateCurtain {
 
     public static StargateFrame.Layout layout(Context context) {
         try {
-            return StargateFrame.Layout.valueOf(prefs(context).getString(KEY_LAYOUT, "ROWS"));
+            return StargateFrame.Layout.valueOf(prefs(context).getString(KEY_LAYOUT, "PCM"));
         } catch (IllegalArgumentException e) {
-            return StargateFrame.Layout.ROWS;
+            return StargateFrame.Layout.PCM;
         }
     }
 
@@ -252,9 +271,9 @@ public final class StargateCurtain {
 
     public static Act act(Context context) {
         try {
-            return Act.valueOf(prefs(context).getString(KEY_ACT, "PREVIEW"));
+            return Act.valueOf(prefs(context).getString(KEY_ACT, "NONE"));
         } catch (IllegalArgumentException e) {
-            return Act.PREVIEW;
+            return Act.NONE;
         }
     }
 
@@ -275,8 +294,8 @@ public final class StargateCurtain {
     // ================================================================= paint
 
     /**
-     * Paints a still picture once, or starts playing an animation until {@link #stop}. Remembers
-     * it as what is on the curtain.
+     * Streams a still picture or an animation to the curtain until {@link #forget} or the next
+     * paint. Remembers it as what is on the curtain.
      */
     public static void paint(Context context, StargateAnimation animation, Result result) {
         Context app = context.getApplicationContext();
@@ -286,7 +305,7 @@ public final class StargateCurtain {
                 + " · layout " + layout(app) + ", act " + act(app)
                 + ", gear " + Telemetry.get().latest().gear
                 + ", service " + (installed(app) ? "installed" : "MISSING"));
-        stopPlaying();
+        stopPlaying(false);
         StargateAnimation copy = animation.copy();
         Result remember = (ok, line) -> {
             if (!ok) {
@@ -298,14 +317,10 @@ public final class StargateCurtain {
             }
             result.done(ok, line);
         };
-        if (copy.isAnimated()) {
-            play(app, copy, remember);
-        } else {
-            send(app, copy, remember);
-        }
+        play(app, copy, remember);
     }
 
-    /** Paints the last still picture again every {@link #HOLD_EVERY_MS} while the app runs. */
+    /** Starts the stream of the last picture again, checked every {@link #HOLD_EVERY_MS}, while the app runs. */
     public static void hold(Context context) {
         holdContext = context.getApplicationContext();
         StargateLog.attach(holdContext);
@@ -337,7 +352,7 @@ public final class StargateCurtain {
         StargateLog.attach(context);
         StargateLog.i("stop: curtain back to the car's own");
         stopHold();
-        stopPlaying();
+        stopPlaying(true);
         prefs(context).edit().remove(KEY_FRAMES).remove(KEY_MS).remove(KEY_PAINTED_AT).apply();
     }
 
@@ -365,7 +380,7 @@ public final class StargateCurtain {
         });
     }
 
-    // ================================================================= one still picture
+    // ================================================================= threads
 
     private static synchronized Handler work() {
         if (work == null) {
@@ -378,68 +393,6 @@ public final class StargateCurtain {
 
     private static String suffix(Context app, int bytes) {
         return " · " + layout(app).name().toLowerCase(Locale.ROOT) + ", " + bytes + " B";
-    }
-
-    private static void send(Context app, StargateAnimation still, Result result) {
-        byte[] bytes = still.frames.get(0).encode(layout(app));
-        Act act = act(app);
-        bindOnce(app, (main, finish) -> {
-            IBinder player = setUp(app, main, act, new String[1]);
-            push(player, bytes, false);
-            watchDeath(app, main, "the still was sent");
-            return "Painted" + suffix(app, bytes.length);
-        }, result);
-    }
-
-    private interface Job {
-        String run(IBinder main, Object unused) throws Exception;
-    }
-
-    /** Binds, runs the job on the work thread, unbinds, reports. */
-    private static void bindOnce(Context app, Job job, Result result) {
-        Intent intent = new Intent().setClassName(PACKAGE, SERVICE);
-        final boolean[] finished = {false};
-        ServiceConnection[] holder = new ServiceConnection[1];
-        Runnable[] timeout = new Runnable[1];
-
-        java.util.function.BiConsumer<Boolean, String> finish = (ok, line) -> MAIN_HANDLER.post(() -> {
-            if (finished[0]) {
-                return;
-            }
-            finished[0] = true;
-            MAIN_HANDLER.removeCallbacks(timeout[0]);
-            try {
-                app.unbindService(holder[0]);
-            } catch (Throwable ignored) {
-            }
-            StargateLog.i((ok ? "painted: " : "failed: ") + line);
-            result.done(ok, line);
-        });
-
-        holder[0] = new ServiceConnection() {
-            @Override
-            public void onServiceConnected(ComponentName name, IBinder service) {
-                StargateLog.i("bound " + name.flattenToShortString());
-                work().post(() -> {
-                    try {
-                        finish.accept(true, job.run(service, null));
-                    } catch (Throwable t) {
-                        finish.accept(false, describe(t));
-                    }
-                });
-            }
-
-            @Override
-            public void onServiceDisconnected(ComponentName name) {
-            }
-        };
-        timeout[0] = () -> finish.accept(false, "Light show service did not answer");
-        StargateLog.i("binding " + PACKAGE + "/" + SERVICE);
-        if (!bind(app, intent, holder[0])) {
-            finish.accept(false, "No light show service on this car (" + PACKAGE + ")");
-            return;
-        }
-        MAIN_HANDLER.postDelayed(timeout[0], CONNECT_TIMEOUT_MS);
     }
 
     private static boolean bind(Context app, Intent intent, ServiceConnection c) {
@@ -465,11 +418,16 @@ public final class StargateCurtain {
         StargateFrame.Layout layout = layout(app);
         List<byte[]> frames = new ArrayList<>(animation.size());
         for (StargateFrame f : animation.frames) {
-            frames.add(f.encode(layout));
+            frames.add(f.encode(layout, LOGO));
+        }
+        if (frames.get(0).length != StargateFrame.PCM_BYTES) {
+            // The service reads channel 1841 of every frame: a shorter one kills it
+            result.done(false, "Format " + layout + " is " + frames.get(0).length + " B; the car needs "
+                    + StargateFrame.PCM_BYTES + " B and its light show service stops on anything else");
+            return;
         }
         Act act = act(app);
-        // 100 ms killed the car's light show service after about 10 frames (DeadObjectException)
-        long frameMs = Math.max(MIN_FRAME_MS, animation.frameMs);
+        long frameMs = animation.isAnimated() ? Math.max(MIN_FRAME_MS, animation.frameMs) : 0;
         final boolean[] reported = {false};
         Runnable[] timeout = new Runnable[1];
 
@@ -479,9 +437,9 @@ public final class StargateCurtain {
             }
             reported[0] = true;
             MAIN_HANDLER.removeCallbacks(timeout[0]);
-            StargateLog.i((ok ? "playing: " : "failed: ") + line);
+            StargateLog.i((ok ? "streaming: " : "failed: ") + line);
             if (!ok && gen == generation) {
-                stopPlaying();
+                stopPlaying(false);
             }
             result.done(ok, line);
         });
@@ -489,18 +447,22 @@ public final class StargateCurtain {
         ServiceConnection connection = new ServiceConnection() {
             @Override
             public void onServiceConnected(ComponentName name, IBinder main) {
-                StargateLog.i("bound " + name.flattenToShortString() + " for playing");
+                StargateLog.i("bound " + name.flattenToShortString() + " for streaming");
                 work().post(() -> {
                     if (gen != generation) {
                         return;
                     }
+                    int myLink = ++link;
                     try {
                         IBinder player = setUp(app, main, act, new String[1]);
-                        push(player, frames.get(0), false);
+                        livePlayer = player;
+                        int first = nextCount();
+                        push(player, frames.get(0), first, false);
                         watchDeath(app, main, "the first frame was sent");
-                        report.accept(true, "Playing " + frames.size() + " frames, " + frameMs + " ms each"
-                                + suffix(app, frames.get(0).length));
-                        tick(app, gen, main, player, frames, 1, frameMs, act, SystemClock.uptimeMillis());
+                        report.accept(true, (frames.size() == 1 ? "Showing a still"
+                                : "Playing " + frames.size() + " frames, " + frameMs + " ms each")
+                                + ", sent every " + STREAM_MS + " ms" + suffix(app, frames.get(0).length));
+                        stream(app, gen, myLink, player, frames, frameMs, SystemClock.uptimeMillis(), 0, first);
                     } catch (Throwable t) {
                         report.accept(false, describe(t));
                     }
@@ -509,9 +471,11 @@ public final class StargateCurtain {
 
             @Override
             public void onServiceDisconnected(ComponentName name) {
-                // The service died; bindService brings it back and onServiceConnected sets up again
-                StargateLog.w("light show service disconnected while playing");
-                alert(app, "Light show service stopped while playing");
+                // The service died; bindService brings it back and onServiceConnected streams again
+                link++;
+                livePlayer = null;
+                StargateLog.w("light show service disconnected while streaming");
+                alert(app, "Light show service stopped while streaming");
             }
         };
         playConnection = connection;
@@ -524,47 +488,78 @@ public final class StargateCurtain {
         MAIN_HANDLER.postDelayed(timeout[0], CONNECT_TIMEOUT_MS);
     }
 
-    /** One frame, then the next one is booked; stops when the generation changes. */
-    private static void tick(Context app, int gen, IBinder main, IBinder player, List<byte[]> frames,
-                             int index, long frameMs, Act act, long setUpAt) {
+    /** The next picture number, 1 to {@link #MAX_COUNT}. */
+    private static synchronized int nextCount() {
+        count = count % MAX_COUNT + 1;
+        return count;
+    }
+
+    /**
+     * Hands over the current frame every {@link #STREAM_MS}: the next frame of an animation when its
+     * time has come (with a new picture number), else the same frame again with the same number.
+     * Stops when the generation or link changes.
+     */
+    private static void stream(Context app, int gen, int myLink, IBinder player, List<byte[]> frames,
+                               long frameMs, long startedAt, int shown, int shownCount) {
         work().postDelayed(() -> {
-            if (gen != generation) {
+            if (gen != generation || myLink != link) {
                 return;
             }
-            IBinder p = player;
-            long at = setUpAt;
+            int index = frameMs <= 0 ? 0
+                    : (int) (((SystemClock.uptimeMillis() - startedAt) / frameMs) % frames.size());
+            int c = index == shown ? shownCount : nextCount();
             try {
-                boolean again = SystemClock.uptimeMillis() - setUpAt >= HOLD_EVERY_MS;
-                if (again) {
-                    StargateLog.i("set up again after " + index + " frames");
-                    p = setUp(app, main, act, new String[1]);
-                    at = SystemClock.uptimeMillis();
-                }
-                push(p, frames.get(index % frames.size()), !again);
-                framesPushed = index + 1;
+                push(player, frames.get(index), c, true);
+                framesPushed++;
             } catch (Throwable t) {
+                if (!player.isBinderAlive()) {
+                    // onServiceDisconnected follows and the stream starts again on reconnecting
+                    StargateLog.w("frame not taken, service gone: " + t);
+                    return;
+                }
                 StargateLog.w("frame failed, stopping: " + t);
-                alert(app, "Animation stopped: " + describe(t));
+                alert(app, "Stargate stopped: " + describe(t));
                 MAIN_HANDLER.post(() -> {
                     if (gen == generation) {
-                        stopPlaying();
+                        stopPlaying(false);
                     }
                 });
                 return;
             }
-            tick(app, gen, main, p, frames, index + 1, frameMs, act, at);
-        }, frameMs);
+            stream(app, gen, myLink, player, frames, frameMs, startedAt, index, c);
+        }, STREAM_MS);
     }
 
-    /** Stops an animation and lets the service go. */
+    /** Stops the stream and lets the service go; the car's own curtain comes back by itself. */
     public static void stopPlaying() {
+        stopPlaying(true);
+    }
+
+    /**
+     * Stops the stream and lets the service go. {@code blank} also asks the player to stop, which
+     * clears the curtain at once; not when another picture follows straight away.
+     */
+    private static void stopPlaying(boolean blank) {
         generation++;
+        link++;
         ServiceConnection c = playConnection;
+        IBinder player = livePlayer;
         playConnection = null;
+        livePlayer = null;
         if (c != null) {
-            StargateLog.i("animation stopped after " + framesPushed + " frames");
+            StargateLog.i("stream stopped after " + framesPushed + " packets");
         }
         framesPushed = 0;
+        if (blank && player != null) {
+            work().post(() -> {
+                try {
+                    call(player, PLAYER, PLAYER_STOP, "stop", false, p -> {
+                    });
+                } catch (Throwable t) {
+                    StargateLog.w("stop: " + t);
+                }
+            });
+        }
         if (c != null && playContext != null) {
             try {
                 playContext.unbindService(c);
@@ -716,15 +711,15 @@ public final class StargateCurtain {
         return player;
     }
 
-    private static void push(IBinder player, byte[] bytes, boolean quiet) throws Exception {
+    /** sendMatrixData(dots, 1, count): one frame in the packet, numbered {@code count}. */
+    private static void push(IBinder player, byte[] bytes, int count, boolean quiet) throws Exception {
         if (!quiet) {
-            StargateLog.i("frame " + StargateLog.bytes(bytes) + ", size " + StargateFrame.WIDTH
-                    + "x" + StargateFrame.HEIGHT);
+            StargateLog.i("frame " + StargateLog.bytes(bytes) + ", " + bytes.length + " B, count " + count);
         }
         call(player, PLAYER, PLAYER_FRAME, "frame", quiet, p -> {
             p.writeByteArray(bytes);
-            p.writeInt(StargateFrame.WIDTH);
-            p.writeInt(StargateFrame.HEIGHT);
+            p.writeInt(1);
+            p.writeInt(count);
         });
     }
 

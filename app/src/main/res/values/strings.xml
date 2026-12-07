@@ -504,7 +504,7 @@ Then reopen this app.</string>
     <string name="stargate_studio_designs">Designs</string>
     <string name="stargate_studio_designs_help">Tap a design to load it into the preview, then Send.</string>
     <string name="stargate_studio_test">Car test</string>
-    <string name="stargate_studio_test_help">How the car reads the dots is not known yet. Pick a byte order and send HELLO 7X: with the right one the curtain shows the words. First dot, Left column and Top row then check it lights exactly that. Wait about 10 seconds between sends.</string>
+    <string name="stargate_studio_test_help">7xDash sends the dots the way the car\'s own Draw screen does (Car). Send HELLO 7X: the curtain should show the words. If they read backwards, choose Car, mirrored. First dot, Left column and Top row show which dots light where. Leave Before the dots on Nothing and Register as on 7xDash unless a send fails.</string>
     <string name="stargate_studio_layout">Byte order</string>
     <string name="stargate_studio_layout_pcm">Car (1841 B)</string>
     <string name="stargate_studio_layout_pcm_mirrored">Car, mirrored</string>

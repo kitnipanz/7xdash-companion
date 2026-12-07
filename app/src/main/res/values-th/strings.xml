@@ -502,7 +502,7 @@
     <string name="stargate_studio_designs">ลาย</string>
     <string name="stargate_studio_designs_help">แตะลายเพื่อโหลดเข้าตัวอย่าง แล้วกดส่ง</string>
     <string name="stargate_studio_test">ทดสอบบนรถ</string>
-    <string name="stargate_studio_test_help">ยังไม่รู้ว่ารถอ่านจุดแบบไหน เลือกลำดับไบต์แล้วส่ง HELLO 7X ถ้าถูกแบบ ม่านไฟจะแสดงตัวหนังสือ จากนั้นใช้ จุดแรก คอลัมน์ซ้าย และ แถวบน ตรวจว่าไฟติดตรงตามนั้น เว้นประมาณ 10 วินาทีระหว่างการส่งแต่ละครั้ง</string>
+    <string name="stargate_studio_test_help">7xDash ส่งจุดแบบเดียวกับหน้าวาดรูปของรถเอง (แบบของรถ) ส่ง HELLO 7X แล้วม่านไฟควรแสดงตัวหนังสือ ถ้าตัวหนังสือกลับด้าน ให้เลือก แบบของรถ กลับซ้ายขวา ใช้ จุดแรก คอลัมน์ซ้าย และ แถวบน ดูว่าจุดไหนติดตรงไหน ตั้ง ก่อนส่งจุด เป็น ไม่ทำอะไร และ ลงทะเบียนในชื่อ เป็น 7xDash ไว้ เว้นแต่ส่งไม่สำเร็จ</string>
     <string name="stargate_studio_layout">ลำดับไบต์</string>
     <string name="stargate_studio_layout_pcm">แบบของรถ (1841 B)</string>
     <string name="stargate_studio_layout_pcm_mirrored">แบบของรถ กลับซ้ายขวา</string>

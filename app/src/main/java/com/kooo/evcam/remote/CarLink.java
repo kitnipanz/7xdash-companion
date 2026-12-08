@@ -540,6 +540,16 @@ public final class CarLink {
                                 () -> sendNav(socket, true)));
                         com.kooo.evcam.analytics.Analytics.event("remote", "command", "place");
                         com.kooo.evcam.blackbox.BlackBox.note("car-link: place from the web");
+                    } else if ("cfg".equals(type)) {
+                        // Light Studio from 7xDash web; only the linked account's page reaches here
+                        if (!email.isEmpty()) {
+                            RemoteSettings.handle(context, j, answer -> {
+                                WebSocket ws = socket;
+                                if (ws != null) {
+                                    ws.send(answer);
+                                }
+                            });
+                        }
                     } else if ("idle".equals(type)) {
                         boolean wasWatching = watching.get();
                         String prevSource = source;

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.10.15-beta] - 2026-12-09
+
+### Light Studio on 7x-dash
+- **Make Stargate designs and DRL patterns on the web and play them on the car.** On 7x-dash, Car settings › Light Studio lists the designs and patterns on the car and the ready-made ones, and plays, saves and deletes them on the car: Stargate designs on the curtain, DRL patterns on the day lights front and back. A DRL pattern plays only in P. Stargate text is written in the car's own letters. Designs can also be made from a GIF, and shared as .7xlight files.
+- Car settings on 7x-dash shows only Light Studio for a car on 7xDash; the other settings need 7xbox.
+
 ## [1.10.14-beta] - 2026-12-08
 
 ### Stargate light curtain

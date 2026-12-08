@@ -92,6 +92,23 @@ public final class StargatePick {
         });
     }
 
+    /**
+     * Runs a Stargate key as a toggle: when this design is already on the curtain, stops it (the
+     * curtain goes back to the car's own); otherwise plays it, replacing any other design.
+     */
+    public static void toggle(Context context, String actionKey) {
+        StargateAnimation a = resolve(context, ShortcutAction.choice(actionKey));
+        if (a != null && StargateCurtain.isPlaying() && same(StargateCurtain.painted(context), a)) {
+            StargateCurtain.forget(context);
+            return;
+        }
+        play(context, actionKey);
+    }
+
+    private static boolean same(StargateAnimation x, StargateAnimation y) {
+        return x != null && y != null && x.saveFrames().equals(y.saveFrames());
+    }
+
     // ================================================================= choosing
 
     private static final class Row {

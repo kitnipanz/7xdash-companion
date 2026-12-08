@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.10.14-beta] - 2026-12-08
+
+### Stargate light curtain
+- **One button turns a design on and off.** The shortcut action is now **Stargate on / off**: press a sticker, button or Macro pad key once to show its design on the curtain, press it again to stop it and give the curtain back to the car. If another design is showing, the press switches to this one. **Stop Stargate** is no longer offered when picking an action; buttons that already have it, and buttons set to the old Play on Stargate, keep working.
+
 ## [1.10.13-beta] - 2026-12-08
 
 ### Stargate light curtain

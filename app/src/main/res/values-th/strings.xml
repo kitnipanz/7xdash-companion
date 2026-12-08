@@ -2271,7 +2271,7 @@
     <string name="shortcut_action_steering_balanced">พวงมาลัยสมดุล</string>
     <string name="shortcut_action_steering_heavy">พวงมาลัยหนัก</string>
     <string name="shortcut_action_steering_cycle">น้ำหนักพวงมาลัย: ถัดไป</string>
-    <string name="shortcut_action_stargate_play">เล่นบน Stargate</string>
+    <string name="shortcut_action_stargate_play">เปิด/ปิด Stargate</string>
     <string name="shortcut_action_stargate_stop">หยุด Stargate</string>
     <string name="stargate_play_named">Stargate: %1$s</string>
     <string name="stargate_design_missing">ลาย Stargate ถูกลบไปแล้ว</string>

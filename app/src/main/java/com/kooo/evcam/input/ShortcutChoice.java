@@ -50,7 +50,11 @@ public final class ShortcutChoice {
      * service (debug builds always, to try them on the emulator).
      */
     public static boolean available(Context context, ShortcutAction action) {
-        if (action == ShortcutAction.STARGATE_PLAY || action == ShortcutAction.STARGATE_STOP) {
+        if (action == ShortcutAction.STARGATE_STOP) {
+            // Replaced by the Stargate toggle; buttons that already have it keep working
+            return false;
+        }
+        if (action == ShortcutAction.STARGATE_PLAY) {
             return com.kooo.evcam.light.StargateCurtain.installed(context) || com.kooo.evcam.BuildConfig.DEBUG;
         }
         return true;

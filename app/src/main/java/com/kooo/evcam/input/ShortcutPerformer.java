@@ -246,7 +246,7 @@ public final class ShortcutPerformer {
                 com.kooo.evcam.announce.AnnouncePicker.toggle(context);
                 return;
             case STARGATE_PLAY:
-                com.kooo.evcam.light.StargatePick.play(context, actionKey);
+                com.kooo.evcam.light.StargatePick.toggle(context, actionKey);
                 return;
             case STARGATE_STOP:
                 com.kooo.evcam.light.StargateCurtain.forget(context);

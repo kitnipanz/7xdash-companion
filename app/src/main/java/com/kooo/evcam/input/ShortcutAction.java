@@ -80,9 +80,12 @@ public enum ShortcutAction {
     STEERING_BALANCED("steering_balanced", R.string.shortcut_action_steering_balanced, R.drawable.ic_steering),
     STEERING_HEAVY("steering_heavy", R.string.shortcut_action_steering_heavy, R.drawable.ic_steering),
     STEERING_CYCLE("steering_cycle", R.string.shortcut_action_steering_cycle, R.drawable.ic_steering),
-    /** Shows one Stargate design on the light curtain. Stored as {@code stargate_play:<design key>} (light.StargatePick). */
+    /**
+     * Stargate design on / off: shows it on the light curtain, or stops it when it is already
+     * showing. Stored as {@code stargate_play:<design key>} (light.StargatePick#toggle).
+     */
     STARGATE_PLAY("stargate_play", R.string.shortcut_action_stargate_play, R.drawable.ic_stargate),
-    /** Stops the Stargate design; the curtain goes back to the car's own. */
+    /** Stops the Stargate design. No longer offered (STARGATE_PLAY toggles); kept for saved buttons. */
     STARGATE_STOP("stargate_stop", R.string.shortcut_action_stargate_stop, R.drawable.ic_stargate);
 
     /** The tabs actions are picked from, in tab order. */

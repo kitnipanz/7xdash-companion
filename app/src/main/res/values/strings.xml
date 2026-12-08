@@ -2296,7 +2296,7 @@ Then reopen this app.</string>
     <string name="shortcut_action_steering_balanced">Steering feel balanced</string>
     <string name="shortcut_action_steering_heavy">Steering feel heavy</string>
     <string name="shortcut_action_steering_cycle">Steering feel: next</string>
-    <string name="shortcut_action_stargate_play">Play on Stargate</string>
+    <string name="shortcut_action_stargate_play">Stargate on / off</string>
     <string name="shortcut_action_stargate_stop">Stop Stargate</string>
     <string name="stargate_play_named">Stargate: %1$s</string>
     <string name="stargate_design_missing">Stargate design was deleted</string>

@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.10.16-beta] - 2026-12-09
+
+### Light Studio on 7x-dash
+- **Same as 1.10.15-beta on the car.** Adds a check that Stargate frames from the web are read dot for dot as the page drew them (460 hex characters a frame, four dots each), so a later change cannot break designs sent from 7x-dash without the build failing.
+
 ## [1.10.15-beta] - 2026-12-09
 
 ### Light Studio on 7x-dash

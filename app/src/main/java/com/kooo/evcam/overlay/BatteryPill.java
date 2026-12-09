@@ -27,7 +27,7 @@ import com.kooo.evcam.zeekr.FloatingWindowGestures;
 
 /**
  * Battery only: a small pill over any app with the car's battery percent, the same battery as on
- * the Dash panel (green from 50%, yellow from 21%, red at 20% and under). Moves, pinches and docks
+ * the Dash panel (green above 20%, yellow from 11% to 20%, red at 10% and under). Moves, pinches and docks
  * like the other floating windows; a tap opens 7xDash. Off by default (Settings → Floating windows).
  * While the whole Dash panel is up it steps aside, since the panel shows the same battery after its
  * clock; it comes back when the panel is minimized or closed.
@@ -250,7 +250,7 @@ public final class BatteryPill {
         }
 
         static int colorFor(float percent) {
-            return percent >= 50f ? OK : percent > 20f ? MID : LOW;
+            return percent > 20f ? OK : percent > 10f ? MID : LOW;
         }
 
         @Override

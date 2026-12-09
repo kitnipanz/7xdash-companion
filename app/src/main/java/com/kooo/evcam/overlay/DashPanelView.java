@@ -74,7 +74,7 @@ public final class DashPanelView extends View {
     private static final int DIM = 0xFF8E9096;
     private static final int BUTTON = 0xFF26282C;
     private static final int TURN_ON = 0xFF3DD68C;
-    /** Battery fill: 50% and over, 21–49%, 20% and under. */
+    /** Battery fill: above 20%, 11–20%, 10% and under. */
     private static final int BATTERY_OK = 0xFF3DD68C;
     private static final int BATTERY_MID = 0xFFFFC53D;
     private static final int BATTERY_LOW = 0xFFFF4D4F;
@@ -263,11 +263,11 @@ public final class DashPanelView extends View {
 
     /**
      * A small battery, filled to {@code percent}, and the percent after it, on the clock's baseline
-     * {@code base}, starting at {@code left}. Green from 50%, yellow from 21%, red at 20% and under.
+     * {@code base}, starting at {@code left}. Green above 20%, yellow from 11% to 20%, red at 10% and under.
      */
     private void drawBattery(Canvas canvas, float left, float base, float u, Float value) {
         float percent = value == null ? 0f : value;
-        int color = percent >= 50f ? BATTERY_OK : percent > 20f ? BATTERY_MID : BATTERY_LOW;
+        int color = percent > 20f ? BATTERY_OK : percent > 10f ? BATTERY_MID : BATTERY_LOW;
         // As tall as the digits and centred on them (not on the line's full height, which sat it high)
         text.getTextBounds("0", 0, 1, digit);
         float h = digit.height();

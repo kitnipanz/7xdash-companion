@@ -182,7 +182,7 @@
     <string name="tap_speak_once">Press once</string>
     <string name="tap_speak_seconds">%1$d s</string>
     <string name="battery_pill_title">Battery</string>
-    <string name="battery_pill_summary">A small pill over any app with the car\'s battery percent: green from 50%, yellow from 21%, red at 20% and under. Drag to move, pinch to resize, tap to open 7xDash</string>
+    <string name="battery_pill_summary">A small pill over any app with the car\'s battery percent: green above 20%, yellow from 11% to 20%, red at 10% and under. Drag to move, pinch to resize, tap to open 7xDash</string>
     <string name="tap_speak_boost">Mic boost</string>
     <string name="tap_speak_boost_normal">Normal</string>
     <string name="tap_speak_boost_high">High</string>

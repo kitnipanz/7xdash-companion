@@ -182,7 +182,7 @@
     <string name="tap_speak_once">กดครั้งเดียว</string>
     <string name="tap_speak_seconds">%1$d วิ</string>
     <string name="battery_pill_title">แบตเตอรี่</string>
-    <string name="battery_pill_summary">แถบเล็กลอยทับทุกแอป บอกเปอร์เซ็นต์แบตเตอรี่ของรถ เขียวตั้งแต่ 50% เหลืองตั้งแต่ 21% แดงเมื่อเหลือ 20% หรือน้อยกว่า ลากเพื่อย้าย ถ่างนิ้วเพื่อปรับขนาด แตะเพื่อเปิด 7xDash</string>
+    <string name="battery_pill_summary">แถบเล็กลอยทับทุกแอป บอกเปอร์เซ็นต์แบตเตอรี่ของรถ เขียวเมื่อมากกว่า 20% เหลืองที่ 11% ถึง 20% แดงเมื่อเหลือ 10% หรือน้อยกว่า ลากเพื่อย้าย ถ่างนิ้วเพื่อปรับขนาด แตะเพื่อเปิด 7xDash</string>
     <string name="tap_speak_boost">เพิ่มเสียงไมค์</string>
     <string name="tap_speak_boost_normal">ปกติ</string>
     <string name="tap_speak_boost_high">สูง</string>

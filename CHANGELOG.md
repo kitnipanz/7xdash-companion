@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.10.17-beta] - 2026-12-09
+
+### Dash panel
+- **Battery colours.** Green above 20%, yellow from 11% to 20%, red at 10% and under (was green from 50%, red at 20%). The floating battery pill uses the same colours.
+
 ## [1.10.16-beta] - 2026-12-09
 
 ### Light Studio on 7x-dash

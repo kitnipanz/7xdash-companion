@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.10.19-beta] - 2026-12-10
+
+### Support 7xDash
+- **Thai QR Payment card.** The PromptPay QR now sits on a Thai QR Payment style card: a navy header with the official Thai QR logo, the PromptPay badge, the QR, and "พร้อมเพย์ · PromptPay" under it. The card stays white and navy in dark theme. The QR itself is unchanged.
+- **New thank-you text** above the card, in English and Thai: "Enjoying 7xDash? ☕ Buy the developer a coffee! These days, AI tokens run out faster than coffee 😂"
+
 ## [1.10.18-beta] - 2026-12-10
 
 ### Support 7xDash

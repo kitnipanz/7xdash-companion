@@ -2529,7 +2529,7 @@ Then reopen this app.</string>
     <string name="dim_route_state_off">Off</string>
     <string name="dim_route_working">Working…</string>
     <string name="support_title">Support 7xDash</string>
-    <string name="support_thanks">Enjoying 7xDash? Buy me a coffee ☕</string>
+    <string name="support_thanks">Enjoying 7xDash? ☕\nBuy the developer a coffee!\nThese days, AI tokens run out faster than coffee 😂</string>
     <!-- Support card: drawn like a Thai QR Payment / PromptPay slip (shapes and text, no logo images) -->
     <string name="support_card_header">THAI QR\nPAYMENT</string>
     <string name="support_card_prompt">Prompt</string>

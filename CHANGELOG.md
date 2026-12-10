@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.18-beta] - 2026-12-10
+
+### Support 7xDash
+- **Support popup.** A PromptPay QR to buy the developer a coffee, in English and Thai. It shows only the QR and "PromptPay"; scan it with any Thai bank app.
+- **Orange "Support" button** at the top right of the home clock card and the Settings card, and a "Support 7xDash" row in Settings under About & credits.
+- **A gentle reminder.** The popup shows by itself at most once every 7 days, never on the first day, and never while driving, recording or with another window open. "Don't show again" turns the reminder off; the buttons keep working.
+
 ## [1.10.17-beta] - 2026-12-09
 
 ### Dash panel

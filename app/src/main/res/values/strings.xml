@@ -2534,4 +2534,5 @@ Then reopen this app.</string>
     <string name="support_qr_desc">PromptPay QR code</string>
     <string name="support_never">Don\'t show again</string>
     <string name="support_heart_desc">Support 7xDash</string>
+    <string name="support_pill">Support</string>
 </resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 支持 7xDash 按钮的淡底：能量橙 12%（和网页一样）。跟着日 / 夜间的 energy 走 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.12" android:color="@color/energy" />
+</selector>

@@ -100,13 +100,15 @@
                 android:layout_marginEnd="12dp"
                 android:layout_marginBottom="12dp"
                 android:background="@drawable/bg_settings_hero">
+            <!-- 名字和版本贴底排，右上角留给「♥ Support」胶囊，两者不会挤在一起 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:gravity="center_vertical"
+                android:gravity="bottom"
                 android:orientation="vertical"
                 android:paddingStart="20dp"
-                android:paddingEnd="20dp">
+                android:paddingEnd="20dp"
+                android:paddingBottom="16dp">
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -121,25 +123,15 @@
                     android:textColor="@color/text_secondary" />
             </LinearLayout>
 
-                <FrameLayout
+                <!-- 支持 7xDash：「♥ Support」胶囊（view_support_pill，和主页时钟卡片同一份） -->
+                <include
                     android:id="@+id/settings_hero_support"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    layout="@layout/view_support_pill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
                     android:layout_gravity="top|end"
-                    android:layout_margin="10dp"
-                    android:background="@drawable/bg_home_icon"
-                    android:clickable="true"
-                    android:contentDescription="@string/support_heart_desc"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackgroundBorderless">
-
-                    <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:layout_gravity="center"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_heart" />
-                </FrameLayout>
+                    android:layout_marginTop="2dp"
+                    android:layout_marginEnd="6dp" />
             </FrameLayout>
             <androidx.fragment.app.FragmentContainerView
                 android:id="@+id/settings_headers"

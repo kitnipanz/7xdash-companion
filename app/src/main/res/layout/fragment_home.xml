@@ -62,25 +62,15 @@
                 android:textColor="@color/text_secondary" />
         </LinearLayout>
 
-            <FrameLayout
+            <!-- 支持 7xDash：「♥ Support」胶囊（view_support_pill，和设置顶部卡片同一份） -->
+            <include
                 android:id="@+id/home_support"
-                android:layout_width="48dp"
+                layout="@layout/view_support_pill"
+                android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:layout_gravity="top|end"
-                android:layout_margin="12dp"
-                android:background="@drawable/bg_home_icon"
-                android:clickable="true"
-                android:contentDescription="@string/support_heart_desc"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackgroundBorderless">
-
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_heart" />
-            </FrameLayout>
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="8dp" />
         </FrameLayout>
 
         <!-- 行车记录：长按进录像设置 -->

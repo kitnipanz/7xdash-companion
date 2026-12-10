@@ -223,7 +223,7 @@ public class SettingsHeadersFragment extends PreferenceFragmentCompat {
             case "pref_about":
                 return R.drawable.ic_info;
             case "pref_support":
-                return R.drawable.ic_heart;
+                return R.drawable.ic_heart_filled;
             case "pref_exit":
                 return R.drawable.ic_power;
             default:
@@ -258,6 +258,12 @@ public class SettingsHeadersFragment extends PreferenceFragmentCompat {
             super.onBindViewHolder(holder);
             // 激活态会传给所有子控件：底色、图标、字一起变
             holder.itemView.setActivated(selected);
+            // Support 7xDash keeps its orange heart; every other row uses the grey icon tint (rows are recycled)
+            android.view.View icon = holder.findViewById(android.R.id.icon);
+            if (icon instanceof android.widget.ImageView) {
+                ((android.widget.ImageView) icon).setImageTintList(androidx.core.content.ContextCompat.getColorStateList(
+                        getContext(), "pref_support".equals(getKey()) ? R.color.energy : R.color.pref_icon));
+            }
         }
     }
 }

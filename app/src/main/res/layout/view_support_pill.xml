@@ -39,7 +39,7 @@
             android:importantForAccessibility="no"
             android:text="@string/support_pill"
             android:textColor="@color/energy_text"
-            android:textSize="14sp"
+            android:textAppearance="@style/TextAppearance.Cam.Caption"
             android:textStyle="bold" />
     </LinearLayout>
 </FrameLayout>

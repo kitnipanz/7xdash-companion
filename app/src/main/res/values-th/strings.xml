@@ -2504,7 +2504,7 @@
     <string name="dim_route_state_off">ปิด</string>
     <string name="dim_route_working">กำลังทำงาน…</string>
     <string name="support_title">สนับสนุน 7xDash</string>
-    <string name="support_thanks">ชอบ 7xDash ไหม? เลี้ยงกาแฟสักแก้วได้นะ ☕</string>
+    <string name="support_thanks">ถ้าชอบ 7xDash จะเลี้ยงกาแฟสักแก้วก็ขอบคุณมากเลย ☕</string>
     <!-- Support card: drawn like a Thai QR Payment / PromptPay slip (shapes and text, no logo images) -->
     <string name="support_card_header">THAI QR\nPAYMENT</string>
     <string name="support_card_prompt">Prompt</string>

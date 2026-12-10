@@ -57,11 +57,11 @@ public final class SupportDialog {
     }
 
     // The card is a payment slip: white and navy in day and night alike; only the dialog around it themes
-    private static final int NAVY = 0xFF1B3A5C;
+    private static final int NAVY = 0xFF113566; // the Thai QR mark's own square, so its edges disappear
     private static final int CARD_BORDER = 0xFFD5DCE4;
 
     /**
-     * A Thai QR Payment / PromptPay lookalike drawn with shapes and text (no logo images): navy header,
+     * A Thai QR Payment / PromptPay card: navy header with the Thai QR mark (drawable ic_thai_qr),
      * "PromptPay" badge, the QR untouched (black on white, quiet zone kept), then "พร้อมเพย์ · PromptPay".
      */
     private static View card(Context context, float dp) {
@@ -89,7 +89,12 @@ public final class SupportDialog {
         header.setBackground(headerBg);
         int hp = Math.round(12 * dp);
         header.setPadding(hp, hp, hp, hp);
-        header.addView(glyph(context, dp));
+        ImageView mark = new ImageView(context);
+        mark.setImageResource(R.drawable.ic_thai_qr);
+        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int markPx = Math.round(40 * dp);
+        header.addView(mark, new LinearLayout.LayoutParams(markPx, markPx));
         TextView title = label(context, context.getString(R.string.support_card_header), 16, Color.WHITE, true);
         title.setLineSpacing(0, 0.95f);
         title.setLetterSpacing(0.06f);
@@ -155,32 +160,6 @@ public final class SupportDialog {
         holder.setClipToPadding(false);
         holder.addView(card, new FrameLayout.LayoutParams(cardWidth, ViewGroup.LayoutParams.WRAP_CONTENT));
         return holder;
-    }
-
-    /** A small white rounded square with a navy QR-ish mark inside, drawn with shapes. */
-    private static View glyph(Context context, float dp) {
-        int outer = Math.round(30 * dp);
-        FrameLayout box = new FrameLayout(context);
-        GradientDrawable boxBg = new GradientDrawable();
-        boxBg.setColor(Color.WHITE);
-        boxBg.setCornerRadius(7 * dp);
-        box.setBackground(boxBg);
-        box.setLayoutParams(new LinearLayout.LayoutParams(outer, outer));
-        int cell = Math.round(7 * dp);
-        int inset = Math.round(6 * dp);
-        int[][] corners = {{0, 0}, {1, 0}, {0, 1}};
-        for (int[] c : corners) {
-            View dot = new View(context);
-            GradientDrawable dotBg = new GradientDrawable();
-            dotBg.setColor(NAVY);
-            dotBg.setCornerRadius(1.5f * dp);
-            dot.setBackground(dotBg);
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(cell, cell);
-            lp.leftMargin = c[0] == 0 ? inset : outer - inset - cell;
-            lp.topMargin = c[1] == 0 ? inset : outer - inset - cell;
-            box.addView(dot, lp);
-        }
-        return box;
     }
 
     private static TextView label(Context context, String value, int sp, int color, boolean bold) {

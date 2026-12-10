@@ -2503,4 +2503,10 @@
     <string name="dim_route_state_on">● เปิดอยู่: แตะเพื่อคืนค่าจอ</string>
     <string name="dim_route_state_off">ปิด</string>
     <string name="dim_route_working">กำลังทำงาน…</string>
+    <string name="support_title">สนับสนุน 7xDash</string>
+    <string name="support_thanks">ชอบ 7xDash ไหม? เลี้ยงกาแฟสักแก้วได้นะ ☕</string>
+    <string name="support_promptpay">พร้อมเพย์</string>
+    <string name="support_qr_desc">คิวอาร์พร้อมเพย์</string>
+    <string name="support_never">ไม่ต้องเตือนอีก</string>
+    <string name="support_heart_desc">สนับสนุน 7xDash</string>
 </resources>

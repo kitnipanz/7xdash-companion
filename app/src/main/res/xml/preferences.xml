@@ -1047,6 +1047,11 @@
         android:key="pref_about"
         android:title="@string/set_section_about" />
 
+    <!-- 支持 7xDash：PromptPay 二维码。点了弹窗（SupportDialog），不是分区 -->
+    <Preference
+        android:key="pref_support"
+        android:title="@string/support_title" />
+
     <!-- 退出放在最底下：和主界面那个「隐藏到后台」分开，往下找得到，手滑点不到 -->
     <Preference
         android:key="pref_exit"

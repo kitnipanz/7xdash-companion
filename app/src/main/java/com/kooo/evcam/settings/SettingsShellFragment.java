@@ -94,6 +94,9 @@ public class SettingsShellFragment extends Fragment {
             hero.setClipToOutline(true);
             ((android.widget.TextView) view.findViewById(R.id.settings_hero_version))
                     .setText(com.kooo.evcam.BuildConfig.VERSION_NAME);
+            // Support 7xDash: the heart on the hero card
+            view.findViewById(R.id.settings_hero_support).setOnClickListener(v ->
+                    SupportDialog.show(requireContext()));
         }
 
         if (savedInstanceState != null) {

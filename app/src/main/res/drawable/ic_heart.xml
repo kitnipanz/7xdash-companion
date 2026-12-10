@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_heart：支持 7xDash。统一图标集（描边）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,20.3l-1.2,-1.1C6.4,15.2 3.5,12.6 3.5,9.4C3.5,6.8 5.5,4.8 8.1,4.8c1.5,0 2.9,0.7 3.9,1.8c1,-1.1 2.4,-1.8 3.9,-1.8c2.6,0 4.6,2 4.6,4.6c0,3.2 -2.9,5.8 -7.3,9.8L12,20.3z"
+        android:strokeWidth="1.7"
+        android:strokeColor="@color/text_primary"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

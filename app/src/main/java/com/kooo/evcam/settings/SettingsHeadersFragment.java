@@ -163,6 +163,9 @@ public class SettingsHeadersFragment extends PreferenceFragmentCompat {
                     // 关于不是分区：点了直接打开关于页，不在右栏里再垫一层
                     startActivity(new android.content.Intent(requireContext(),
                             com.kooo.evcam.zeekr.AboutActivity.class));
+                } else if ("pref_support".equals(key)) {
+                    // Support 7xDash: opens the PromptPay dialog
+                    SupportDialog.show(requireContext());
                 } else if ("pref_exit".equals(key)) {
                     if (getActivity() instanceof MainActivity) {
                         ((MainActivity) getActivity()).exitApp();
@@ -219,6 +222,8 @@ public class SettingsHeadersFragment extends PreferenceFragmentCompat {
                 return R.drawable.ic_update;
             case "pref_about":
                 return R.drawable.ic_info;
+            case "pref_support":
+                return R.drawable.ic_heart;
             case "pref_exit":
                 return R.drawable.ic_power;
             default:

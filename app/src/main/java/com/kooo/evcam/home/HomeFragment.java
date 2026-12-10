@@ -132,6 +132,9 @@ public class HomeFragment extends Fragment {
             handler.postDelayed(this::refresh, 300);
         });
         view.findViewById(R.id.home_rec_open).setOnClickListener(v -> page(MainActivity.PAGE_CAMERA));
+        // Support 7xDash: the heart on the clock card
+        view.findViewById(R.id.home_support).setOnClickListener(v ->
+                com.kooo.evcam.settings.SupportDialog.show(requireContext()));
         preview = view.findViewById(R.id.home_rec_preview);
         previewWait = view.findViewById(R.id.home_rec_preview_wait);
         View previewFrame = view.findViewById(R.id.home_rec_preview_frame);
@@ -173,7 +176,16 @@ public class HomeFragment extends Fragment {
         }
         handler.post(tick);
         handler.post(previewTick);
+        // The timed support prompt: after the window has settled, so a dialog that is up keeps focus
+        handler.postDelayed(supportPrompt, SUPPORT_PROMPT_DELAY_MS);
     }
+
+    private static final long SUPPORT_PROMPT_DELAY_MS = 2_000L;
+    private final Runnable supportPrompt = () -> {
+        if (isResumed() && isVisible()) {
+            com.kooo.evcam.settings.SupportPrompt.maybeShow(getActivity());
+        }
+    };
 
     @Override
     public void onPause() {
@@ -183,6 +195,7 @@ public class HomeFragment extends Fragment {
         }
         handler.removeCallbacks(tick);
         handler.removeCallbacks(previewTick);
+        handler.removeCallbacks(supportPrompt);
     }
 
     @Override

@@ -24,10 +24,15 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
+        <!-- 时钟卡片；右上角一个小爱心：支持 7xDash（HomeFragment 接 SupportDialog） -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_home_card">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_home_card"
             android:orientation="vertical"
             android:padding="24dp">
 
@@ -56,6 +61,27 @@
                 android:textAppearance="@style/TextAppearance.Cam.Body"
                 android:textColor="@color/text_secondary" />
         </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/home_support"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="top|end"
+                android:layout_margin="12dp"
+                android:background="@drawable/bg_home_icon"
+                android:clickable="true"
+                android:contentDescription="@string/support_heart_desc"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackgroundBorderless">
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_heart" />
+            </FrameLayout>
+        </FrameLayout>
 
         <!-- 行车记录：长按进录像设置 -->
         <LinearLayout

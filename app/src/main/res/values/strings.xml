@@ -2530,7 +2530,12 @@ Then reopen this app.</string>
     <string name="dim_route_working">Working…</string>
     <string name="support_title">Support 7xDash</string>
     <string name="support_thanks">Enjoying 7xDash? Buy me a coffee ☕</string>
-    <string name="support_promptpay">PromptPay</string>
+    <!-- Support card: drawn like a Thai QR Payment / PromptPay slip (shapes and text, no logo images) -->
+    <string name="support_card_header">THAI QR\nPAYMENT</string>
+    <string name="support_card_prompt">Prompt</string>
+    <string name="support_card_pay">Pay</string>
+    <string name="support_card_pay_th">พร้อมเพย์</string>
+    <string name="support_card_line">พร้อมเพย์ · PromptPay</string>
     <string name="support_qr_desc">PromptPay QR code</string>
     <string name="support_never">Don\'t show again</string>
     <string name="support_heart_desc">Support 7xDash</string>

@@ -47,6 +47,10 @@ public final class SpeakerSet {
      * {@link #describe()} says what happened to each.
      */
     public static SpeakerSet open(List<AudioDeviceInfo> devices, int rate, int bufferBytes) {
+        return open(devices, rate, bufferBytes, false);
+    }
+
+    static SpeakerSet open(List<AudioDeviceInfo> devices, int rate, int bufferBytes, boolean live) {
         SpeakerSet set = new SpeakerSet();
         int min = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
         for (AudioDeviceInfo device : devices) {
@@ -58,7 +62,7 @@ public final class SpeakerSet {
                 set.report.append("no track at ").append(rate).append(" Hz");
                 continue;
             }
-            AudioTrack track = build(rate, Math.max(min, bufferBytes));
+            AudioTrack track = build(rate, Math.max(min, bufferBytes), live);
             if (track == null) {
                 set.report.append("track failed");
                 continue;
@@ -76,7 +80,7 @@ public final class SpeakerSet {
         return set;
     }
 
-    private static AudioTrack build(int rate, int bufferBytes) {
+    private static AudioTrack build(int rate, int bufferBytes, boolean live) {
         AudioAttributes.Builder attributes = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION);
@@ -85,7 +89,7 @@ public final class SpeakerSet {
             attributes.setAllowedCapturePolicy(AudioAttributes.ALLOW_CAPTURE_BY_NONE);
         }
         try {
-            AudioTrack track = new AudioTrack.Builder()
+            AudioTrack.Builder builder = new AudioTrack.Builder()
                     .setAudioAttributes(attributes.build())
                     .setAudioFormat(new AudioFormat.Builder()
                             .setSampleRate(rate)
@@ -93,8 +97,11 @@ public final class SpeakerSet {
                             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                             .build())
                     .setTransferMode(AudioTrack.MODE_STREAM)
-                    .setBufferSizeInBytes(bufferBytes)
-                    .build();
+                    .setBufferSizeInBytes(bufferBytes);
+            if (live) {
+                builder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY);
+            }
+            AudioTrack track = builder.build();
             if (track.getState() != AudioTrack.STATE_INITIALIZED) {
                 track.release();
                 return null;

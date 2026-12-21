@@ -187,7 +187,7 @@
     <string name="tap_speak_boost_normal">Normal</string>
     <string name="tap_speak_boost_high">High</string>
     <string name="tap_speak_boost_max">Max</string>
-    <string name="tap_speak_boost_hint">The megaphone already raises a quiet voice by itself. High and Max make it louder still; turn back down if it echoes or howls.</string>
+    <string name="tap_speak_boost_hint">Start with Normal. High and Max amplify speaker feedback too. Lower the volume if you hear echo or howling.</string>
     <string name="tap_speak_volume">Volume</string>
     <string name="tap_speak_volume_value">%1$d%%</string>
     <string name="tap_speak_speaker">Speakers</string>

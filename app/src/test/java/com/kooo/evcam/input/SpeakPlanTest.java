@@ -16,9 +16,9 @@ public class SpeakPlanTest {
         assertFalse(SpeakPlan.isOnce(null));
         assertFalse(SpeakPlan.isOnce(SpeakPlan.MODE_HOLD));
         assertTrue(SpeakPlan.isOnce(SpeakPlan.MODE_ONCE));
-        assertEquals(Megaphone.GAIN, SpeakPlan.gain(100));
-        assertEquals(Megaphone.GAIN / 2, SpeakPlan.gain(50));
-        assertEquals(0, SpeakPlan.gain(0));
+        assertEquals(4f, SpeakPlan.gain(100), 0f);
+        assertEquals(2f, SpeakPlan.gain(50), 0f);
+        assertEquals(0f, SpeakPlan.gain(0), 0f);
         assertEquals(10, SpeakPlan.seconds(7));
         assertEquals(20, SpeakPlan.seconds(20));
         assertEquals(Collections.singletonList(Megaphone.BUS_ADDRESS), SpeakPlan.speakers(""));

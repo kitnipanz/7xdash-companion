@@ -187,7 +187,7 @@
     <string name="tap_speak_boost_normal">ปกติ</string>
     <string name="tap_speak_boost_high">สูง</string>
     <string name="tap_speak_boost_max">สูงสุด</string>
-    <string name="tap_speak_boost_hint">โทรโข่งจะเพิ่มเสียงพูดที่เบาให้เองอยู่แล้ว สูงและสูงสุดจะดังขึ้นอีก ถ้ามีเสียงสะท้อนหรือเสียงหอนให้ลดลง</string>
+    <string name="tap_speak_boost_hint">เริ่มที่ระดับปกติ ระดับสูงและสูงสุดจะขยายเสียงที่ย้อนกลับเข้าไมค์ด้วย หากได้ยินเสียงสะท้อนหรือเสียงหอน ให้ลดระดับเสียงลง</string>
     <string name="tap_speak_volume">ระดับเสียง</string>
     <string name="tap_speak_volume_value">%1$d%%</string>
     <string name="tap_speak_speaker">ลำโพง</string>

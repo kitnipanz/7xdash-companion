@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.20-beta] - 2026-12-21
+
+### Megaphone
+- Reduce feedback by replacing automatic amplification with fixed mic gain. Normal uses 4×, High 4.5× and Max 5×. Speech may sound quieter than in previous versions.
+- Use smaller audio blocks and request low-latency playback. Tested with simulated feedback. In-car results may vary.
+- เริ่มใช้โทรโข่งที่ระดับปกติ หากได้ยินเสียงสะท้อนหรือเสียงหอน ให้ลดระดับเสียงลง
+
 ## [1.10.19-beta] - 2026-12-10
 
 ### Support 7xDash

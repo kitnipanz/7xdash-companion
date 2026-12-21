@@ -27,12 +27,12 @@ public final class SpeakPlan {
         return percent;
     }
 
-    /** Gain applied to the cabin mic. 100 stays at the level that reached the outside speaker. */
-    public static int gain(int volumePercent) {
-        return Megaphone.GAIN * volume(volumePercent) / DEFAULT_VOLUME;
+    /** Fixed gain so quiet speaker leakage is never automatically boosted. */
+    public static float gain(int volumePercent) {
+        return 4f * volume(volumePercent) / DEFAULT_VOLUME;
     }
 
-    /** Mic boost on top of the automatic level: 1 normal, 2 high, 3 max. */
+    /** Mic boost presets: 1 normal, 2 high, 3 max. */
     public static final int[] BOOSTS = {1, 2, 3};
 
     public static int boost(int saved) {

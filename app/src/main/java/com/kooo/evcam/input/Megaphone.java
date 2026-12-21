@@ -17,10 +17,8 @@ import com.kooo.evcam.R;
 public final class Megaphone {
 
     static final String BUS_ADDRESS = "BUS12_OUTER_NOTIFY";
-    /** Cabin mic peaks around 1–2% of full scale. The probe tone that this bus played was about 20%. */
-    static final int GAIN = 20;
     private static final int RATE = 48_000;
-    private static final int CHUNK_BYTES = 960 * 2;
+    private static final int CHUNK_BYTES = 256 * 2;
     private static final long MAX_MS = 60_000L;
     private static final int ENDED = 0;
     private static final int TIMED_OUT = -1;
@@ -113,7 +111,7 @@ public final class Megaphone {
             android.content.Context app = context.getApplicationContext();
             com.kooo.evcam.AppConfig config = new com.kooo.evcam.AppConfig(app);
             java.util.List<String> speakers = config.getSpeakSpeakers();
-            int gain = SpeakPlan.gain(config.getSpeakVolume());
+            float gain = SpeakPlan.gain(config.getSpeakVolume());
             int boost = SpeakPlan.boost(config.getSpeakBoost());
             worker = new Thread(() -> {
                 int failure = run(app, level, speakers, gain, boost);
@@ -168,7 +166,7 @@ public final class Megaphone {
         return go;
     }
 
-    private int run(android.content.Context context, Level level, java.util.List<String> speakers, int gain,
+    private int run(android.content.Context context, Level level, java.util.List<String> speakers, float gain,
                     int boost) {
         AudioManager manager = context.getSystemService(AudioManager.class);
         if (manager == null) {
@@ -186,7 +184,7 @@ public final class Megaphone {
                 return R.string.megaphone_open;
             }
             AudioRecord record = cabin.record;
-            out = SpeakerSet.open(devices, RATE, CHUNK_BYTES);
+            out = SpeakerSet.open(devices, RATE, CHUNK_BYTES, true);
             if (out.size() == 0) {
                 com.kooo.evcam.blackbox.BlackBox.note("Megaphone: no speaker took a track: " + out.describe());
                 return R.string.megaphone_route;
@@ -195,7 +193,7 @@ public final class Megaphone {
                 com.kooo.evcam.blackbox.BlackBox.note("Megaphone: " + out.describe());
             }
             mic = record;
-            MegaphoneVoice voice = new MegaphoneVoice(RATE, boost);
+            MegaphoneVoice voice = new MegaphoneVoice(RATE, boost, true);
             byte[] buf = new byte[CHUNK_BYTES];
             long deadline = SystemClock.elapsedRealtime() + MAX_MS;
             long lastLevel = 0L;
@@ -206,7 +204,7 @@ public final class Megaphone {
                 }
                 if (read == 0) {
                     try {
-                        Thread.sleep(10);
+                        Thread.sleep(2);
                     } catch (InterruptedException e) {
                         return ENDED;
                     }
